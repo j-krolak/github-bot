@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "tailwindcss-primeui";
+@import "primeicons/primeicons.css";
+@custom-variant dark (&:is(.dark, .dark *));
+
+@import "@eappflow/ui-shell/style";

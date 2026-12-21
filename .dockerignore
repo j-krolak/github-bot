@@ -1,0 +1,12 @@
+.git
+**/.env
+**/.DS_Store
+**/bin/
+**/obj/
+**/node_modules/
+frontend/dist/
+backend/GitHubReviewBot/wwwroot/
+backend/GitHubReviewBot/data/
+*.db
+*.db-shm
+*.db-wal

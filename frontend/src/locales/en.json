@@ -1,0 +1,11 @@
+{
+  "menu": {
+    "monitoring": "Monitoring",
+    "dashboard": "Dashboard",
+    "pullRequests": "Pull Requests",
+    "configuration": "Configuration",
+    "repositories": "Repositories",
+    "users": "User Mappings",
+    "settings": "Settings"
+  }
+}
