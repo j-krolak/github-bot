@@ -187,6 +187,7 @@ public sealed class PrSyncServiceTests : IDisposable
         Assert.Equal(PullRequestStatus.Merged, tracked.State);
         Assert.Equal(PullRequestStatus.Merged, discord.UpdatedMessages.Last().Model.State);
         Assert.Contains("zmergowany", discord.ThreadMessages.Last().Content, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal([tracked.DiscordThreadId!.Value], discord.ArchivedThreads);
     }
 
     [Fact]
@@ -391,6 +392,14 @@ public sealed class PrSyncServiceTests : IDisposable
             ulong threadId, string content, IReadOnlyCollection<ulong> mentionUserIds, CancellationToken ct = default)
         {
             ThreadMessages.Add((threadId, content, mentionUserIds.ToArray()));
+            return Task.CompletedTask;
+        }
+
+        public List<ulong> ArchivedThreads { get; } = [];
+
+        public Task ArchiveThreadAsync(ulong threadId, CancellationToken ct = default)
+        {
+            ArchivedThreads.Add(threadId);
             return Task.CompletedTask;
         }
 

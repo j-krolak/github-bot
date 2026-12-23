@@ -31,6 +31,8 @@ public interface IDiscordNotificationService
         IReadOnlyCollection<ulong> mentionUserIds,
         CancellationToken ct = default);
 
+    Task ArchiveThreadAsync(ulong threadId, CancellationToken ct = default);
+
     Task<IReadOnlyList<DiscordMember>> GetGuildMembersAsync(CancellationToken ct = default);
 
     Task<(bool Success, string Message)> ValidateTokenAsync(string token, CancellationToken ct = default);

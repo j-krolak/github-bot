@@ -515,6 +515,7 @@ public sealed class PrSyncService(
                         [],
                         ct);
                     threadMessagesSent++;
+                    await discord.ArchiveThreadAsync(tracked.DiscordThreadId.Value, ct);
                 }
             }
         }

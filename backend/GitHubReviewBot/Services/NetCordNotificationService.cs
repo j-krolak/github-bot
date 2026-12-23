@@ -133,6 +133,20 @@ public sealed class NetCordNotificationService(
         await client.SendMessageAsync(threadId, message, cancellationToken: ct);
     }
 
+    public async Task ArchiveThreadAsync(ulong threadId, CancellationToken ct = default)
+    {
+        // Best-effort: a failure here must not abort the sync, or the closing note would be re-posted next poll.
+        // The bot created the thread, so no Manage Threads permission is needed; a later message auto-unarchives it.
+        try
+        {
+            await RequireClient().ModifyGuildChannelAsync(threadId, o => o.WithArchived(true), cancellationToken: ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not archive Discord thread {ThreadId}", threadId);
+        }
+    }
+
     public async Task<IReadOnlyList<DiscordMember>> GetGuildMembersAsync(CancellationToken ct = default)
     {
         var client = RequireClient();
