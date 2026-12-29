@@ -4,7 +4,8 @@ A self-hosted bot that watches GitHub repositories and posts pull request update
 
 - posts a color-coded embed for each new PR and pings the requested reviewers (`<@DiscordUserId>`),
 - keeps the embed status up to date (Awaiting review / Changes requested / Approved / Merged / Closed),
-- opens a thread under the PR message on new reviews, comments or reviewer assignments and pings the right people.
+- opens a thread under the PR message on new reviews, comments or reviewer assignments and pings the right people,
+- shows the PR status as an emoji in the thread name (👀 awaiting review, 🔴 changes requested, ✅ approved).
 
 It uses **polling, not webhooks**: every connection is outbound, so it runs fine on a homelab behind NAT or Tailscale with no public IP and no open ports.
 

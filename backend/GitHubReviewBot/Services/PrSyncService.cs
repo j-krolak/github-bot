@@ -319,6 +319,7 @@ public sealed class PrSyncService(
 
         bool embedUpdated = false;
         int threadMessagesSent = 0;
+        bool retryRename = false;
 
         if (discord.IsConfigured && repo.DiscordChannelId > 0)
         {
@@ -352,7 +353,10 @@ public sealed class PrSyncService(
 
             if (tracked.DiscordMessageId.HasValue)
             {
-                var threadName = $"PR #{pr.Number}: {pr.Title}";
+                var badge = PrStateEvaluator.ComputeOverallStatusBadge(
+                    pr.State, pr.IsDraft, pr.RequestedReviewers, reviewerStates);
+                var threadName = $"{PrStateEvaluator.GetStatusEmoji(badge)} PR #{pr.Number}: {pr.Title}";
+                var hadThread = tracked.DiscordThreadId.HasValue;
 
                 // 1. Newly assigned reviewers -> open/use thread and ping them
                 if (settings.NotifyNewReviewersInThread && newReviewers.Count > 0 && pr.State == PullRequestStatus.Open)
@@ -500,7 +504,21 @@ public sealed class PrSyncService(
                     }
                 }
 
-                // 4. If PR transitioned to Merged or Closed and a thread is already open, post a closing note
+                // 4. Keep the status emoji in the thread name current (before archiving below)
+                if (tracked.DiscordThreadId.HasValue && tracked.DiscordThreadName != threadName)
+                {
+                    // A thread created above already has the right name
+                    if (!hadThread || await discord.RenameThreadAsync(tracked.DiscordThreadId.Value, threadName, ct))
+                    {
+                        tracked.DiscordThreadName = threadName;
+                    }
+                    else
+                    {
+                        retryRename = true;
+                    }
+                }
+
+                // 5. If PR transitioned to Merged or Closed and a thread is already open, post a closing note
                 if (previousState == PullRequestStatus.Open &&
                     pr.State != PullRequestStatus.Open &&
                     tracked.DiscordThreadId.HasValue)
@@ -528,7 +546,8 @@ public sealed class PrSyncService(
         tracked.BaseBranch = pr.BaseBranch;
         tracked.IsDraft = pr.IsDraft;
         tracked.State = pr.State;
-        tracked.GitHubUpdatedAt = pr.UpdatedAt;
+        // Null makes the next sync process this PR again instead of skipping it as unchanged
+        tracked.GitHubUpdatedAt = retryRename ? null : pr.UpdatedAt;
         tracked.RequestedReviewersJson = PrStateEvaluator.Serialize(pr.RequestedReviewers);
         tracked.ReviewerStatesJson = PrStateEvaluator.Serialize(reviewerStates);
         tracked.KnownReviewIdsJson = PrStateEvaluator.Serialize(

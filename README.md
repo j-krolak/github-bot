@@ -6,7 +6,8 @@ Bot działający jako `BackgroundService`, który cyklicznie monitoruje dowolną
 - wykrywa nowe Pull Requesty gotowe do review,
 - oznacza przypisanych reviewerów na docelowym kanale Discord (`<@DiscordUserId>`) i publikuje kolorowy Embed z linkiem do PR,
 - aktualizuje status wiadomości na Discordzie (Oczekuje na review / Wymaga zmian / Zatwierdzone / **Zmergowane** / Zamknięte),
-- otwiera **wątek (Thread)** pod wiadomością PR przy nowych komentarzach, review lub przypisaniu nowego reviewera i pinguje odpowiednie osoby.
+- otwiera **wątek (Thread)** pod wiadomością PR przy nowych komentarzach, review lub przypisaniu nowego reviewera i pinguje odpowiednie osoby,
+- pokazuje status PR ikoną w nazwie wątku (👀 czeka na review, 🔴 wymaga zmian, ✅ zatwierdzone).
 
 ## Szybkie uruchomienie na homelabie (Docker Compose)
 

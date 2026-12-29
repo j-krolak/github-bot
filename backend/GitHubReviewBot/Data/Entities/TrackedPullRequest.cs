@@ -30,6 +30,7 @@ public sealed class TrackedPullRequest
     public ulong DiscordChannelId { get; set; }
     public ulong? DiscordMessageId { get; set; }
     public ulong? DiscordThreadId { get; set; }
+    public string? DiscordThreadName { get; set; }
     public string? LastMessageHash { get; set; }
     public DateTimeOffset? GitHubUpdatedAt { get; set; }
 

@@ -80,6 +80,17 @@ public static class PrStateEvaluator
         return "Open";
     }
 
+    public static string GetStatusEmoji(string badge) => badge switch
+    {
+        "Merged" => "🟣",
+        "Closed" => "⚫",
+        "Approved" => "✅",
+        "Changes Requested" => "🔴",
+        "Draft" => "📝",
+        "Awaiting Review" => "👀",
+        _ => "🔵"
+    };
+
     public static string ComputeMessageHash(DiscordPrEmbedModel model)
     {
         var payload = new

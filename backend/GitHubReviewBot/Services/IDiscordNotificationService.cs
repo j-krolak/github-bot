@@ -31,6 +31,9 @@ public interface IDiscordNotificationService
         IReadOnlyCollection<ulong> mentionUserIds,
         CancellationToken ct = default);
 
+    /// <summary>Best-effort rename. Returns false only when rate limited, i.e. worth retrying on a later sync.</summary>
+    Task<bool> RenameThreadAsync(ulong threadId, string threadName, CancellationToken ct = default);
+
     Task ArchiveThreadAsync(ulong threadId, CancellationToken ct = default);
 
     Task<IReadOnlyList<DiscordMember>> GetGuildMembersAsync(CancellationToken ct = default);

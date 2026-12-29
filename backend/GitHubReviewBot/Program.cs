@@ -103,6 +103,7 @@ using (var scope = app.Services.CreateScope())
 
     await AddColumnIfMissing("Settings", "AdminPasswordHash");
     await AddColumnIfMissing("PullRequests", "GitHubUpdatedAt");
+    await AddColumnIfMissing("PullRequests", "DiscordThreadName");
     await AddColumnIfMissing("Settings", "GitHubToken");
     await AddColumnIfMissing("Settings", "DiscordBotToken");
 

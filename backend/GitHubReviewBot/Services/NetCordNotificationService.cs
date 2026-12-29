@@ -133,6 +133,30 @@ public sealed class NetCordNotificationService(
         await client.SendMessageAsync(threadId, message, cancellationToken: ct);
     }
 
+    public async Task<bool> RenameThreadAsync(ulong threadId, string threadName, CancellationToken ct = default)
+    {
+        // Discord allows only 2 renames per 10 minutes per thread; NoRetry keeps the sync from waiting that long.
+        // An archived thread (reopened PR, inactivity) can only be edited if it's unarchived in the same request.
+        try
+        {
+            await RequireClient().ModifyGuildChannelAsync(
+                threadId,
+                o => o.WithName(PrStateEvaluator.Truncate(threadName, 95)).WithArchived(false),
+                new RestRequestProperties().WithRateLimitHandling(RestRateLimitHandling.NoRetry),
+                ct);
+            return true;
+        }
+        catch (RestRateLimitedException)
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not rename Discord thread {ThreadId}", threadId);
+            return true;
+        }
+    }
+
     public async Task ArchiveThreadAsync(ulong threadId, CancellationToken ct = default)
     {
         // Best-effort: a failure here must not abort the sync, or the closing note would be re-posted next poll.
@@ -252,7 +276,7 @@ public sealed class NetCordNotificationService(
             model.RequestedReviewers,
             model.ReviewerStates);
 
-        var icon = GetStatusEmoji(badge);
+        var icon = PrStateEvaluator.GetStatusEmoji(badge);
         if (model.State is PullRequestStatus.Merged or PullRequestStatus.Closed)
         {
             return $"{icon} **{badge}** — `{model.RepositoryFullName}` #{model.PrNumber}";
@@ -276,7 +300,7 @@ public sealed class NetCordNotificationService(
             model.ReviewerStates);
 
         var color = GetStatusColor(badge);
-        var emoji = GetStatusEmoji(badge);
+        var emoji = PrStateEvaluator.GetStatusEmoji(badge);
 
         var reviewersText = FormatReviewersField(model.RequestedReviewers, model.ReviewerStates, model.UserMap);
 
@@ -361,16 +385,5 @@ public sealed class NetCordNotificationService(
         "Draft" => new Color(0x94A3B8),
         "Awaiting Review" => new Color(0xF59E0B),
         _ => new Color(0x3B82F6)
-    };
-
-    private static string GetStatusEmoji(string badge) => badge switch
-    {
-        "Merged" => "🟣",
-        "Closed" => "⚫",
-        "Approved" => "✅",
-        "Changes Requested" => "🔴",
-        "Draft" => "📝",
-        "Awaiting Review" => "👀",
-        _ => "🔵"
     };
 }

@@ -191,6 +191,42 @@ public sealed class PrSyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ThreadName_FollowsReviewStatus_AndRetriesWhenRateLimited()
+    {
+        SeedRepo();
+        var pr = new GitHubPrSummary(12, "Status", "https://github.com/acme/app/pull/12",
+            "alice", "status", "main", false, PullRequestStatus.Open, ["bob"], T0);
+        var github = new FakeGitHubClient { OpenPrs = [pr] };
+        var discord = new FakeDiscordService();
+        var sut = new PrSyncService(_db, github, discord, NullLogger<PrSyncService>.Instance);
+        await sut.SyncAllRepositoriesAsync();
+
+        // A comment opens the thread while the review is still pending
+        github.OpenPrs = [pr with { UpdatedAt = T0.AddMinutes(1) }];
+        github.Activities[12] = new GitHubPrActivity(
+            [], [new GitHubPrComment(1, "bob", "Looking", "", null, T0, false)]);
+        await sut.SyncAllRepositoriesAsync();
+        Assert.Equal("👀 PR #12: Status", Assert.Single(discord.CreatedThreads).Name);
+        Assert.Empty(discord.RenamedThreads);
+
+        // Approved, but Discord rate limits the rename
+        discord.RenameRateLimited = true;
+        github.OpenPrs = [pr with { RequestedReviewers = [], UpdatedAt = T0.AddMinutes(2) }];
+        github.Activities[12] = new GitHubPrActivity(
+            [new GitHubPrReview(2, "bob", "APPROVED", "", "", T0)], github.Activities[12].Comments);
+        await sut.SyncAllRepositoriesAsync();
+        Assert.Empty(discord.RenamedThreads);
+        var messages = discord.ThreadMessages.Count;
+
+        // PR unchanged on GitHub: the rename is retried once, without repeating messages
+        discord.RenameRateLimited = false;
+        await sut.SyncAllRepositoriesAsync();
+        await sut.SyncAllRepositoriesAsync();
+        Assert.Equal("✅ PR #12: Status", Assert.Single(discord.RenamedThreads).Name);
+        Assert.Equal(messages, discord.ThreadMessages.Count);
+    }
+
+    [Fact]
     public async Task DraftPr_IsIgnoredUntilReady_WhenIgnoreDraftsEnabled()
     {
         SeedRepo(ignoreDrafts: true);
@@ -393,6 +429,20 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             ThreadMessages.Add((threadId, content, mentionUserIds.ToArray()));
             return Task.CompletedTask;
+        }
+
+        public List<(ulong ThreadId, string Name)> RenamedThreads { get; } = [];
+        public bool RenameRateLimited { get; set; }
+
+        public Task<bool> RenameThreadAsync(ulong threadId, string threadName, CancellationToken ct = default)
+        {
+            if (RenameRateLimited)
+            {
+                return Task.FromResult(false);
+            }
+
+            RenamedThreads.Add((threadId, threadName));
+            return Task.FromResult(true);
         }
 
         public List<ulong> ArchivedThreads { get; } = [];
