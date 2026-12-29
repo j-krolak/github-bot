@@ -1,0 +1,27 @@
+{
+  "name": "github-review-bot",
+  "private": true,
+  "scripts": {
+    "lint": "oxlint --fix frontend",
+    "lint:check": "oxlint frontend",
+    "format": "oxfmt frontend",
+    "format:check": "oxfmt --check frontend",
+    "format:cs": "dotnet csharpier format .",
+    "format:cs:check": "dotnet csharpier check .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.8",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0"
+  },
+  "lint-staged": {
+    "frontend/**/*.{js,ts,vue}": [
+      "oxlint --fix",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ],
+    "frontend/**/*.{css,html,json}": "oxfmt --no-error-on-unmatched-pattern",
+    "*.{cs,csproj,props,targets,slnx}": "dotnet csharpier format"
+  }
+}

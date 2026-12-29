@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "ui-shell": {
+      "commit": "bc80fedd0ac55395e92bd1d801faa9d41b681a15",
+      "computedHash": "fd04dc8c685c02399b2d2b11087ddebb027ffd02533937f852b7bad74b36ab55",
+      "skillPath": "skills/ui-shell/SKILL.md",
+      "source": "eappflow/ui-shell",
+      "sourceType": "github"
+    },
+    "ui-shell-components": {
+      "commit": "bc80fedd0ac55395e92bd1d801faa9d41b681a15",
+      "computedHash": "72e3d8e51f4cd7bebcef141a3403e13e3df75f743d25c3f231b209d553dd2bb3",
+      "skillPath": "skills/ui-shell-components/SKILL.md",
+      "source": "eappflow/ui-shell",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,61 +1,95 @@
-# GitHub Review Bot (C# .NET 10 + NetCord + Octokit.NET + @eappflow/ui-shell)
+# GitHub Review Bot
 
-🇬🇧 [English version](README.en.md)
+[![.NET][dotnet-src]][dotnet-href]
+[![Vue][vue-src]][vue-href]
 
-Bot działający jako `BackgroundService`, który cyklicznie monitoruje dowolną liczbę repozytoriów GitHub (bez potrzeby webhooków – idealnie pod homelab i Tailscale):
-- wykrywa nowe Pull Requesty gotowe do review,
-- oznacza przypisanych reviewerów na docelowym kanale Discord (`<@DiscordUserId>`) i publikuje kolorowy Embed z linkiem do PR,
-- aktualizuje status wiadomości na Discordzie (Oczekuje na review / Wymaga zmian / Zatwierdzone / **Zmergowane** / Zamknięte),
-- otwiera **wątek (Thread)** pod wiadomością PR przy nowych komentarzach, review lub przypisaniu nowego reviewera i pinguje odpowiednie osoby,
-- pokazuje status PR ikoną w nazwie wątku (👀 czeka na review, 🔴 wymaga zmian, ✅ zatwierdzone).
+GitHub Review Bot is a self-hosted bot that posts GitHub pull requests to [Discord](https://discord.com) and keeps them up to date. It pings the requested reviewers, opens a thread for reviews and comments, and shows the PR status in the message and the thread name (👀 awaiting review, 🔴 changes requested, ✅ approved). You manage it from a web panel.
 
-## Szybkie uruchomienie na homelabie (Docker Compose)
+It polls GitHub instead of using webhooks, so it needs no public IP or open ports.
 
-1. Skopiuj plik ze zmiennymi środowiskowymi i uzupełnij tokeny:
-   ```bash
-   cp .env.example .env
-   ```
-2. Uruchom kontener:
-   ```bash
-   docker compose up -d --build
-   ```
-3. Otwórz panel w przeglądarce: `http://<adres-homelaba-lub-tailscale>:8080` i zaloguj się kontem z `.env` (`ADMIN_USERNAME` / `ADMIN_PASSWORD`).
-4. W **Ustawienia → Tokeny** wklej token GitHub i token bota Discord. Każdy jest sprawdzany przed zapisem, działa od razu (bez restartu) i ma pierwszeństwo przed `.env`, więc w `.env` tokeny są opcjonalne.
+## Installation
 
-> **Zmiana hasła**: menu użytkownika → *Zmień hasło*. Nowe hasło (hash) trafia do bazy i od tej chwili `ADMIN_PASSWORD` jest ignorowane. Zapomniane hasło? Wyczyść hash, a znowu zadziała `ADMIN_PASSWORD`:
-> ```bash
-> docker run --rm -v github-bot_bot_data:/data alpine sh -c 'apk add -q sqlite && sqlite3 /data/github-bot.db "UPDATE Settings SET AdminPasswordHash = NULL;"'
-> ```
+1. Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications) and copy its token. Under **OAuth2 → URL Generator**, select the `bot` scope and these permissions, then open the generated URL to invite it:
 
-> **Tailscale / brak publicznego IP**: Aplikacja nie wymaga webhooków ani otwierania portów na routerze – wszystkie połączenia z GitHub API i Discord API są wychodzące (outbound polling).
+   `View Channels`, `Send Messages`, `Embed Links`, `Create Public Threads`, `Send Messages in Threads`, `Read Message History`
 
-## Wymagane uprawnienia
+2. Create a [GitHub token](https://github.com/settings/tokens): fine-grained with read-only `Pull requests`, `Issues` and `Metadata`, or classic with the `repo` scope (`public_repo` for public repositories only).
 
-### Discord Bot (Discord Developer Portal)
-Dodaj bota na serwer z uprawnieniami dla docelowych kanałów:
-- `View Channels`
-- `Send Messages`
-- `Embed Links`
-- `Create Public Threads`
-- `Send Messages in Threads`
-- `Read Message History`
+3. Copy the config and set `ADMIN_PASSWORD` in `.env`:
 
-### GitHub Personal Access Token
-- **Fine-grained PAT**: `Pull requests: Read-only`, `Issues: Read-only`, `Metadata: Read-only` (dla wybranych repozytoriów)
-- lub **Classic PAT**: scope `repo` (dla prywatnych repo) / `public_repo` (dla publicznych).
-
-## Uruchomienie developerskie (lokalnie)
-
-Backend (.NET 10):
 ```bash
-cd backend/GitHubReviewBot
-GITHUB_TOKEN=... DISCORD_BOT_TOKEN=... ADMIN_USERNAME=admin ADMIN_PASSWORD=admin dotnet run --urls http://localhost:5000
+cp .env.example .env
 ```
 
-Frontend (Vue 3 + `@eappflow/ui-shell`):
+4. Start the bot:
+
+```bash
+docker compose up -d --build
+```
+
+## Usage
+
+Open `http://localhost:8080`, log in with the credentials from `.env`, then:
+
+1. Paste both tokens in **Settings → Tokens**.
+2. Add a repository and its Discord channel ID in **Repositories**.
+3. Link GitHub usernames to Discord user IDs in **User Mappings**, so the bot can ping people.
+
+To copy IDs in Discord, turn on **User Settings → Advanced → Developer Mode**, then right-click a channel or user.
+
+## Configuration
+
+| Variable | Description |
+|---|---|
+| `BOT_PORT` | Port of the web panel (default `8080`) |
+| `ADMIN_USERNAME` | Login for the web panel |
+| `ADMIN_PASSWORD` | Initial password, ignored once you change it in the panel |
+| `GITHUB_TOKEN` | Optional, the token saved in the panel takes precedence |
+| `DISCORD_BOT_TOKEN` | Optional, the token saved in the panel takes precedence |
+| `POLL_INTERVAL_SECONDS` | Default polling interval, minimum `15` (default `60`) |
+
+### Reset the admin password
+
+Clear the stored hash and `ADMIN_PASSWORD` works again. If the volume has a different name, check `docker volume ls`.
+
+```bash
+docker run --rm -v github-bot_bot_data:/data alpine sh -c 'apk add -q sqlite && sqlite3 /data/github-bot.db "UPDATE Settings SET AdminPasswordHash = NULL;"'
+```
+
+## Development
+
+Set up the pre-commit hook, which formats staged C# files with [CSharpier](https://csharpier.com), and lints and formats staged frontend files with [Oxlint and Oxfmt](https://oxc.rs):
+
+```bash
+pnpm install
+dotnet tool restore
+```
+
+Run the backend:
+
+```bash
+cd backend/GitHubReviewBot
+ADMIN_USERNAME=admin ADMIN_PASSWORD=admin dotnet run --urls http://localhost:5000
+```
+
+Run the frontend at `http://localhost:5173`:
+
 ```bash
 cd frontend
 pnpm install
 pnpm dev
 ```
-Panel będzie dostępny pod `http://localhost:5173` (proxy `/api` na `http://localhost:5000`).
+
+Run the tests:
+
+```bash
+cd backend
+dotnet test
+```
+
+<!-- Badges -->
+
+[dotnet-src]: https://img.shields.io/badge/.NET%2010-18181B?logo=dotnet
+[dotnet-href]: https://dotnet.microsoft.com
+[vue-src]: https://img.shields.io/badge/Vue-18181B?logo=vuedotjs
+[vue-href]: https://vuejs.org
