@@ -9,9 +9,7 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
     private GitHubClient CreateClient(string? tokenOverride)
     {
         var client = new GitHubClient(new ProductHeaderValue("GitHubReviewBot", "1.0.0"));
-        var token = !string.IsNullOrWhiteSpace(tokenOverride)
-            ? tokenOverride.Trim()
-            : tokens.GitHub;
+        var token = !string.IsNullOrWhiteSpace(tokenOverride) ? tokenOverride.Trim() : tokens.GitHub;
 
         if (!string.IsNullOrWhiteSpace(token))
         {
@@ -25,7 +23,8 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         ct.ThrowIfCancellationRequested();
         var client = CreateClient(tokenOverride);
@@ -34,7 +33,7 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         {
             State = ItemStateFilter.Open,
             SortProperty = PullRequestSort.Updated,
-            SortDirection = SortDirection.Descending
+            SortDirection = SortDirection.Descending,
         };
 
         var prs = await client.PullRequest.GetAllForRepository(owner, repo, request);
@@ -46,7 +45,8 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         string repo,
         int prNumber,
         string? tokenOverride,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         ct.ThrowIfCancellationRequested();
         var client = CreateClient(tokenOverride);
@@ -67,7 +67,8 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         string repo,
         int prNumber,
         string? tokenOverride,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         ct.ThrowIfCancellationRequested();
         var client = CreateClient(tokenOverride);
@@ -78,15 +79,16 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
 
         await Task.WhenAll(reviewsTask, issueCommentsTask, reviewCommentsTask);
 
-        var reviews = reviewsTask.Result
-            .Where(r => r.User is not null)
+        var reviews = reviewsTask
+            .Result.Where(r => r.User is not null)
             .Select(r => new GitHubPrReview(
                 r.Id,
                 r.User.Login,
                 r.State.StringValue ?? r.State.Value.ToString().ToUpperInvariant(),
                 r.Body,
                 r.HtmlUrl ?? string.Empty,
-                r.SubmittedAt))
+                r.SubmittedAt
+            ))
             .ToList();
 
         var comments = new List<GitHubPrComment>();
@@ -98,14 +100,17 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
                 continue;
             }
 
-            comments.Add(new GitHubPrComment(
-                comment.Id,
-                comment.User.Login,
-                comment.Body ?? string.Empty,
-                comment.HtmlUrl ?? string.Empty,
-                null,
-                comment.CreatedAt,
-                false));
+            comments.Add(
+                new GitHubPrComment(
+                    comment.Id,
+                    comment.User.Login,
+                    comment.Body ?? string.Empty,
+                    comment.HtmlUrl ?? string.Empty,
+                    null,
+                    comment.CreatedAt,
+                    false
+                )
+            );
         }
 
         foreach (var comment in reviewCommentsTask.Result)
@@ -117,14 +122,17 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
 
             // Offset review comment IDs into a distinct namespace if needed, though GitHub IDs are unique per type.
             // Use negative sign for PR review comments to guarantee zero collision with IssueComment IDs.
-            comments.Add(new GitHubPrComment(
-                -comment.Id,
-                comment.User.Login,
-                comment.Body ?? string.Empty,
-                comment.HtmlUrl ?? string.Empty,
-                comment.Path,
-                comment.CreatedAt,
-                true));
+            comments.Add(
+                new GitHubPrComment(
+                    -comment.Id,
+                    comment.User.Login,
+                    comment.Body ?? string.Empty,
+                    comment.HtmlUrl ?? string.Empty,
+                    comment.Path,
+                    comment.CreatedAt,
+                    true
+                )
+            );
         }
 
         return new GitHubPrActivity(reviews, comments);
@@ -134,7 +142,8 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         ct.ThrowIfCancellationRequested();
         var client = CreateClient(tokenOverride);
@@ -160,7 +169,8 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         ct.ThrowIfCancellationRequested();
         var client = CreateClient(tokenOverride);
@@ -172,13 +182,15 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
                 owner,
                 repo,
                 new PullRequestRequest { State = ItemStateFilter.Open },
-                new ApiOptions { PageSize = 50, PageCount = 1 });
+                new ApiOptions { PageSize = 50, PageCount = 1 }
+            );
 
             return new RepoTestResult(
                 true,
                 $"Connected to {repository.FullName}.",
                 repository.DefaultBranch,
-                openPrs.Count);
+                openPrs.Count
+            );
         }
         catch (Exception ex)
         {
@@ -188,17 +200,16 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
 
     private static GitHubPrSummary MapPullRequest(PullRequest pr)
     {
-        var status = pr.Merged
-            ? PullRequestStatus.Merged
-            : pr.State.Value == ItemState.Closed
-                ? PullRequestStatus.Closed
-                : PullRequestStatus.Open;
+        var status =
+            pr.Merged ? PullRequestStatus.Merged
+            : pr.State.Value == ItemState.Closed ? PullRequestStatus.Closed
+            : PullRequestStatus.Open;
 
-        var requested = pr.RequestedReviewers?
-            .Where(u => !string.IsNullOrWhiteSpace(u.Login))
+        var requested = pr.RequestedReviewers?.Where(u => !string.IsNullOrWhiteSpace(u.Login))
             .Select(u => u.Login)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList() ?? [];
+            .ToList()
+            ?? [];
 
         return new GitHubPrSummary(
             pr.Number,
@@ -210,6 +221,7 @@ public sealed class OctokitGitHubPrClient(BotTokens tokens) : IGitHubPrClient
             pr.Draft,
             status,
             requested,
-            pr.UpdatedAt);
+            pr.UpdatedAt
+        );
     }
 }

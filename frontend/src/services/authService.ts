@@ -29,7 +29,9 @@ export const authService: SessionAuthService = {
   },
 
   async requestPasswordReset() {
-    throw new Error("Reset hasła nie jest wspierany. Zmień hasło w panelu albo wyczyść AdminPasswordHash w bazie (patrz README).");
+    throw new Error(
+      "Reset hasła nie jest wspierany. Zmień hasło w panelu albo wyczyść AdminPasswordHash w bazie (patrz README).",
+    );
   },
 
   async confirmPasswordReset() {

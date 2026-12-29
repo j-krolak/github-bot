@@ -158,7 +158,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
+      ...init?.headers,
     },
     ...init,
   });
@@ -241,8 +241,7 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  deleteRepository: (id: number) =>
-    request<void>(`/api/repositories/${id}`, { method: "DELETE" }),
+  deleteRepository: (id: number) => request<void>(`/api/repositories/${id}`, { method: "DELETE" }),
   testRepository: (id: number) =>
     request<RepoTestResponse>(`/api/repositories/${id}/test`, { method: "POST" }),
   syncRepository: (id: number) =>
@@ -262,8 +261,7 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  deleteUser: (id: number) =>
-    request<void>(`/api/users/${id}`, { method: "DELETE" }),
+  deleteUser: (id: number) => request<void>(`/api/users/${id}`, { method: "DELETE" }),
 
   // Pull Requests
   getPullRequests: (repositoryId?: number | null, state?: string | null) => {

@@ -44,7 +44,8 @@ if (!string.IsNullOrWhiteSpace(dbDir))
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite($"Data Source={dbFullPath};Cache=Shared;Default Timeout=5"));
+    options.UseSqlite($"Data Source={dbFullPath};Cache=Shared;Default Timeout=5")
+);
 
 // Application services
 builder.Services.AddSingleton<BotTokens>();
@@ -55,7 +56,8 @@ builder.Services.AddScoped<PrSyncService>();
 builder.Services.AddHostedService<PrMonitorBackgroundService>();
 
 // Cookie session authentication for @eappflow/ui-shell (mode: "session")
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+builder
+    .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "gh_review_bot_session";
@@ -90,9 +92,12 @@ using (var scope = app.Services.CreateScope())
     // EnsureCreated doesn't add columns to an existing database
     async Task AddColumnIfMissing(string table, string column)
     {
-        var exists = await db.Database
-            .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM pragma_table_info({table}) WHERE name = {column}")
-            .SingleAsync() > 0;
+        var exists =
+            await db
+                .Database.SqlQuery<int>(
+                    $"SELECT COUNT(*) AS Value FROM pragma_table_info({table}) WHERE name = {column}"
+                )
+                .SingleAsync() > 0;
         if (!exists)
         {
             // DDL can't take parameters; table/column are hardcoded below
@@ -109,15 +114,17 @@ using (var scope = app.Services.CreateScope())
 
     if (!await db.Settings.AnyAsync(s => s.Id == 1))
     {
-        db.Settings.Add(new BotSettings
-        {
-            Id = 1,
-            PollIntervalSeconds = Math.Clamp(botOptions.DefaultPollIntervalSeconds, 15, 3600),
-            OpenThreadOnComments = true,
-            OpenThreadOnReviews = true,
-            NotifyNewReviewersInThread = true,
-            UpdatedAt = DateTimeOffset.UtcNow
-        });
+        db.Settings.Add(
+            new BotSettings
+            {
+                Id = 1,
+                PollIntervalSeconds = Math.Clamp(botOptions.DefaultPollIntervalSeconds, 15, 3600),
+                OpenThreadOnComments = true,
+                OpenThreadOnReviews = true,
+                NotifyNewReviewersInThread = true,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            }
+        );
         await db.SaveChangesAsync();
     }
 

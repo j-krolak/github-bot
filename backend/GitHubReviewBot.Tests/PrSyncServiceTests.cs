@@ -21,9 +21,7 @@ public sealed class PrSyncServiceTests : IDisposable
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(_connection)
-            .Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options;
 
         _db = new AppDbContext(options);
         _db.Database.EnsureCreated();
@@ -48,15 +46,36 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             OpenPrs =
             [
-                new GitHubPrSummary(42, "Add SQLite support", "https://github.com/acme/app/pull/42",
-                    "alice", "feat/sqlite", "main", false, PullRequestStatus.Open, ["bob"], T0)
+                new GitHubPrSummary(
+                    42,
+                    "Add SQLite support",
+                    "https://github.com/acme/app/pull/42",
+                    "alice",
+                    "feat/sqlite",
+                    "main",
+                    false,
+                    PullRequestStatus.Open,
+                    ["bob"],
+                    T0
+                ),
             ],
             Activities =
             {
                 [42] = new GitHubPrActivity(
                     [],
-                    [new GitHubPrComment(999, "bob", "Old comment before bot started", "https://github.com/c/999", null, DateTimeOffset.UtcNow.AddHours(-1), false)])
-            }
+                    [
+                        new GitHubPrComment(
+                            999,
+                            "bob",
+                            "Old comment before bot started",
+                            "https://github.com/c/999",
+                            null,
+                            DateTimeOffset.UtcNow.AddHours(-1),
+                            false
+                        ),
+                    ]
+                ),
+            },
         };
 
         var discord = new FakeDiscordService();
@@ -88,13 +107,20 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             OpenPrs =
             [
-                new GitHubPrSummary(7, "Fix auth", "https://github.com/acme/app/pull/7",
-                    "alice", "fix/auth", "main", false, PullRequestStatus.Open, ["bob"], T0)
+                new GitHubPrSummary(
+                    7,
+                    "Fix auth",
+                    "https://github.com/acme/app/pull/7",
+                    "alice",
+                    "fix/auth",
+                    "main",
+                    false,
+                    PullRequestStatus.Open,
+                    ["bob"],
+                    T0
+                ),
             ],
-            Activities =
-            {
-                [7] = new GitHubPrActivity([], [])
-            }
+            Activities = { [7] = new GitHubPrActivity([], []) },
         };
 
         var discord = new FakeDiscordService();
@@ -105,12 +131,41 @@ public sealed class PrSyncServiceTests : IDisposable
         // Bob submits Changes Requested + inline code comment
         github.OpenPrs =
         [
-            new GitHubPrSummary(7, "Fix auth", "https://github.com/acme/app/pull/7",
-                "alice", "fix/auth", "main", false, PullRequestStatus.Open, [], T0.AddMinutes(1))
+            new GitHubPrSummary(
+                7,
+                "Fix auth",
+                "https://github.com/acme/app/pull/7",
+                "alice",
+                "fix/auth",
+                "main",
+                false,
+                PullRequestStatus.Open,
+                [],
+                T0.AddMinutes(1)
+            ),
         ];
         github.Activities[7] = new GitHubPrActivity(
-            [new GitHubPrReview(201, "bob", "CHANGES_REQUESTED", "Please add null check", "https://github.com/r/201", DateTimeOffset.UtcNow)],
-            [new GitHubPrComment(-301, "bob", "Potential NRE here", "https://github.com/rc/301", "Auth.cs", DateTimeOffset.UtcNow, true)]
+            [
+                new GitHubPrReview(
+                    201,
+                    "bob",
+                    "CHANGES_REQUESTED",
+                    "Please add null check",
+                    "https://github.com/r/201",
+                    DateTimeOffset.UtcNow
+                ),
+            ],
+            [
+                new GitHubPrComment(
+                    -301,
+                    "bob",
+                    "Potential NRE here",
+                    "https://github.com/rc/301",
+                    "Auth.cs",
+                    DateTimeOffset.UtcNow,
+                    true
+                ),
+            ]
         );
 
         var secondSync = await sut.SyncAllRepositoriesAsync();
@@ -121,11 +176,15 @@ public sealed class PrSyncServiceTests : IDisposable
         Assert.Single(discord.CreatedThreads);
         Assert.Equal(2, discord.ThreadMessages.Count);
         Assert.All(discord.ThreadMessages, m => Assert.Contains(1001UL, m.Mentions));
-        Assert.Contains("Changes Requested", PrStateEvaluator.ComputeOverallStatusBadge(
-            discord.UpdatedMessages[0].Model.State,
-            discord.UpdatedMessages[0].Model.IsDraft,
-            discord.UpdatedMessages[0].Model.RequestedReviewers,
-            discord.UpdatedMessages[0].Model.ReviewerStates));
+        Assert.Contains(
+            "Changes Requested",
+            PrStateEvaluator.ComputeOverallStatusBadge(
+                discord.UpdatedMessages[0].Model.State,
+                discord.UpdatedMessages[0].Model.IsDraft,
+                discord.UpdatedMessages[0].Model.RequestedReviewers,
+                discord.UpdatedMessages[0].Model.ReviewerStates
+            )
+        );
 
         // Now Alice replies -> reuses existing thread and pings Bob!
         github.OpenPrs = [github.OpenPrs[0] with { UpdatedAt = T0.AddMinutes(2) }];
@@ -133,8 +192,17 @@ public sealed class PrSyncServiceTests : IDisposable
             github.Activities[7].Reviews,
             [
                 .. github.Activities[7].Comments,
-                new GitHubPrComment(302, "alice", "Fixed in latest commit!", "https://github.com/c/302", null, DateTimeOffset.UtcNow.AddMinutes(1), false)
-            ]);
+                new GitHubPrComment(
+                    302,
+                    "alice",
+                    "Fixed in latest commit!",
+                    "https://github.com/c/302",
+                    null,
+                    DateTimeOffset.UtcNow.AddMinutes(1),
+                    false
+                ),
+            ]
+        );
 
         await sut.SyncAllRepositoriesAsync();
 
@@ -154,10 +222,20 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             OpenPrs =
             [
-                new GitHubPrSummary(11, "Deploy script", "https://github.com/acme/app/pull/11",
-                    "alice", "feat/deploy", "main", false, PullRequestStatus.Open, ["bob"], T0)
+                new GitHubPrSummary(
+                    11,
+                    "Deploy script",
+                    "https://github.com/acme/app/pull/11",
+                    "alice",
+                    "feat/deploy",
+                    "main",
+                    false,
+                    PullRequestStatus.Open,
+                    ["bob"],
+                    T0
+                ),
             ],
-            Activities = { [11] = new GitHubPrActivity([], []) }
+            Activities = { [11] = new GitHubPrActivity([], []) },
         };
 
         var discord = new FakeDiscordService();
@@ -168,18 +246,39 @@ public sealed class PrSyncServiceTests : IDisposable
         // Bob approves -> opens thread
         github.OpenPrs =
         [
-            new GitHubPrSummary(11, "Deploy script", "https://github.com/acme/app/pull/11",
-                "alice", "feat/deploy", "main", false, PullRequestStatus.Open, [], T0.AddMinutes(1))
+            new GitHubPrSummary(
+                11,
+                "Deploy script",
+                "https://github.com/acme/app/pull/11",
+                "alice",
+                "feat/deploy",
+                "main",
+                false,
+                PullRequestStatus.Open,
+                [],
+                T0.AddMinutes(1)
+            ),
         ];
         github.Activities[11] = new GitHubPrActivity(
             [new GitHubPrReview(501, "bob", "APPROVED", "LGTM!", "https://github.com/r/501", DateTimeOffset.UtcNow)],
-            []);
+            []
+        );
         await sut.SyncAllRepositoriesAsync();
 
         // PR disappears from Open list and GitHub detail reports Merged
         github.OpenPrs = [];
-        github.Details[11] = new GitHubPrSummary(11, "Deploy script", "https://github.com/acme/app/pull/11",
-            "alice", "feat/deploy", "main", false, PullRequestStatus.Merged, [], T0.AddMinutes(2));
+        github.Details[11] = new GitHubPrSummary(
+            11,
+            "Deploy script",
+            "https://github.com/acme/app/pull/11",
+            "alice",
+            "feat/deploy",
+            "main",
+            false,
+            PullRequestStatus.Merged,
+            [],
+            T0.AddMinutes(2)
+        );
 
         await sut.SyncAllRepositoriesAsync();
 
@@ -194,8 +293,18 @@ public sealed class PrSyncServiceTests : IDisposable
     public async Task ThreadName_FollowsReviewStatus_AndRetriesWhenRateLimited()
     {
         SeedRepo();
-        var pr = new GitHubPrSummary(12, "Status", "https://github.com/acme/app/pull/12",
-            "alice", "status", "main", false, PullRequestStatus.Open, ["bob"], T0);
+        var pr = new GitHubPrSummary(
+            12,
+            "Status",
+            "https://github.com/acme/app/pull/12",
+            "alice",
+            "status",
+            "main",
+            false,
+            PullRequestStatus.Open,
+            ["bob"],
+            T0
+        );
         var github = new FakeGitHubClient { OpenPrs = [pr] };
         var discord = new FakeDiscordService();
         var sut = new PrSyncService(_db, github, discord, NullLogger<PrSyncService>.Instance);
@@ -204,7 +313,9 @@ public sealed class PrSyncServiceTests : IDisposable
         // A comment opens the thread while the review is still pending
         github.OpenPrs = [pr with { UpdatedAt = T0.AddMinutes(1) }];
         github.Activities[12] = new GitHubPrActivity(
-            [], [new GitHubPrComment(1, "bob", "Looking", "", null, T0, false)]);
+            [],
+            [new GitHubPrComment(1, "bob", "Looking", "", null, T0, false)]
+        );
         await sut.SyncAllRepositoriesAsync();
         Assert.Equal("👀 PR #12: Status", Assert.Single(discord.CreatedThreads).Name);
         Assert.Empty(discord.RenamedThreads);
@@ -213,7 +324,9 @@ public sealed class PrSyncServiceTests : IDisposable
         discord.RenameRateLimited = true;
         github.OpenPrs = [pr with { RequestedReviewers = [], UpdatedAt = T0.AddMinutes(2) }];
         github.Activities[12] = new GitHubPrActivity(
-            [new GitHubPrReview(2, "bob", "APPROVED", "", "", T0)], github.Activities[12].Comments);
+            [new GitHubPrReview(2, "bob", "APPROVED", "", "", T0)],
+            github.Activities[12].Comments
+        );
         await sut.SyncAllRepositoriesAsync();
         Assert.Empty(discord.RenamedThreads);
         var messages = discord.ThreadMessages.Count;
@@ -236,10 +349,20 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             OpenPrs =
             [
-                new GitHubPrSummary(99, "WIP feature", "https://github.com/acme/app/pull/99",
-                    "alice", "wip", "main", true, PullRequestStatus.Open, ["bob"], T0)
+                new GitHubPrSummary(
+                    99,
+                    "WIP feature",
+                    "https://github.com/acme/app/pull/99",
+                    "alice",
+                    "wip",
+                    "main",
+                    true,
+                    PullRequestStatus.Open,
+                    ["bob"],
+                    T0
+                ),
             ],
-            Activities = { [99] = new GitHubPrActivity([], []) }
+            Activities = { [99] = new GitHubPrActivity([], []) },
         };
 
         var discord = new FakeDiscordService();
@@ -251,8 +374,18 @@ public sealed class PrSyncServiceTests : IDisposable
         // Ready for review!
         github.OpenPrs =
         [
-            new GitHubPrSummary(99, "WIP feature", "https://github.com/acme/app/pull/99",
-                "alice", "wip", "main", false, PullRequestStatus.Open, ["bob"], T0.AddMinutes(1))
+            new GitHubPrSummary(
+                99,
+                "WIP feature",
+                "https://github.com/acme/app/pull/99",
+                "alice",
+                "wip",
+                "main",
+                false,
+                PullRequestStatus.Open,
+                ["bob"],
+                T0.AddMinutes(1)
+            ),
         ];
 
         await sut.SyncAllRepositoriesAsync();
@@ -268,9 +401,19 @@ public sealed class PrSyncServiceTests : IDisposable
         {
             OpenPrs =
             [
-                new GitHubPrSummary(5, "Refactor", "https://github.com/acme/app/pull/5",
-                    "alice", "refactor", "main", false, PullRequestStatus.Open, [], T0)
-            ]
+                new GitHubPrSummary(
+                    5,
+                    "Refactor",
+                    "https://github.com/acme/app/pull/5",
+                    "alice",
+                    "refactor",
+                    "main",
+                    false,
+                    PullRequestStatus.Open,
+                    [],
+                    T0
+                ),
+            ],
         };
 
         var discord = new FakeDiscordService();
@@ -284,7 +427,8 @@ public sealed class PrSyncServiceTests : IDisposable
         github.OpenPrs = [github.OpenPrs[0] with { UpdatedAt = T0.AddMinutes(1) }];
         github.Activities[5] = new GitHubPrActivity(
             [new GitHubPrReview(601, "bob", "APPROVED", "LGTM", "https://github.com/r/601", DateTimeOffset.UtcNow)],
-            []);
+            []
+        );
 
         await sut.SyncAllRepositoriesAsync();
         Assert.Equal(2, github.ActivityCalls);
@@ -301,13 +445,25 @@ public sealed class PrSyncServiceTests : IDisposable
             Delay = TimeSpan.FromMilliseconds(50),
             OpenPrs =
             [
-                new GitHubPrSummary(8, "Race", "https://github.com/acme/app/pull/8",
-                    "alice", "race", "main", false, PullRequestStatus.Open, [], T0)
-            ]
+                new GitHubPrSummary(
+                    8,
+                    "Race",
+                    "https://github.com/acme/app/pull/8",
+                    "alice",
+                    "race",
+                    "main",
+                    false,
+                    PullRequestStatus.Open,
+                    [],
+                    T0
+                ),
+            ],
         };
 
         var discord = new FakeDiscordService();
-        using var otherScopeDb = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        using var otherScopeDb = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options
+        );
         var background = new PrSyncService(_db, github, discord, NullLogger<PrSyncService>.Instance);
         var manual = new PrSyncService(otherScopeDb, github, discord, NullLogger<PrSyncService>.Instance);
 
@@ -326,7 +482,7 @@ public sealed class PrSyncServiceTests : IDisposable
             Name = "app",
             DiscordChannelId = 90001,
             IsEnabled = true,
-            IgnoreDrafts = ignoreDrafts
+            IgnoreDrafts = ignoreDrafts,
         };
         _db.Repositories.Add(repo);
         _db.SaveChanges();
@@ -348,21 +504,35 @@ public sealed class PrSyncServiceTests : IDisposable
         public TimeSpan Delay { get; set; }
 
         public async Task<IReadOnlyList<GitHubPrSummary>> GetOpenPullRequestsAsync(
-            string owner, string repo, string? tokenOverride, CancellationToken ct = default)
+            string owner,
+            string repo,
+            string? tokenOverride,
+            CancellationToken ct = default
+        )
         {
             await Task.Delay(Delay, ct);
             return OpenPrs;
         }
 
         public Task<GitHubPrSummary?> GetPullRequestDetailAsync(
-            string owner, string repo, int prNumber, string? tokenOverride, CancellationToken ct = default)
+            string owner,
+            string repo,
+            int prNumber,
+            string? tokenOverride,
+            CancellationToken ct = default
+        )
         {
             Details.TryGetValue(prNumber, out var detail);
             return Task.FromResult(detail);
         }
 
         public Task<GitHubPrActivity> GetPullRequestActivityAsync(
-            string owner, string repo, int prNumber, string? tokenOverride, CancellationToken ct = default)
+            string owner,
+            string repo,
+            int prNumber,
+            string? tokenOverride,
+            CancellationToken ct = default
+        )
         {
             ActivityCalls++;
             if (Activities.TryGetValue(prNumber, out var activity))
@@ -374,15 +544,21 @@ public sealed class PrSyncServiceTests : IDisposable
         }
 
         public Task<IReadOnlyList<string>> GetAssigneesAsync(
-            string owner, string repo, string? tokenOverride, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<string>>([]);
+            string owner,
+            string repo,
+            string? tokenOverride,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<string>>([]);
 
         public Task<(bool Success, string Message)> ValidateTokenAsync(string token, CancellationToken ct = default) =>
             Task.FromResult((true, "ok"));
 
         public Task<RepoTestResult> TestRepositoryAccessAsync(
-            string owner, string repo, string? tokenOverride, CancellationToken ct = default) =>
-            Task.FromResult(new RepoTestResult(true, "ok", "main", OpenPrs.Count));
+            string owner,
+            string repo,
+            string? tokenOverride,
+            CancellationToken ct = default
+        ) => Task.FromResult(new RepoTestResult(true, "ok", "main", OpenPrs.Count));
     }
 
     private sealed class FakeDiscordService : IDiscordNotificationService
@@ -397,7 +573,11 @@ public sealed class PrSyncServiceTests : IDisposable
         public List<(ulong ThreadId, string Content, ulong[] Mentions)> ThreadMessages { get; } = [];
 
         public Task<ulong> SendPullRequestMessageAsync(
-            ulong channelId, DiscordPrEmbedModel model, IReadOnlyCollection<ulong> mentionUserIds, CancellationToken ct = default)
+            ulong channelId,
+            DiscordPrEmbedModel model,
+            IReadOnlyCollection<ulong> mentionUserIds,
+            CancellationToken ct = default
+        )
         {
             var id = _nextMsgId++;
             SentMessages.Add((channelId, model, mentionUserIds.ToArray()));
@@ -405,14 +585,23 @@ public sealed class PrSyncServiceTests : IDisposable
         }
 
         public Task UpdatePullRequestMessageAsync(
-            ulong channelId, ulong messageId, DiscordPrEmbedModel model, CancellationToken ct = default)
+            ulong channelId,
+            ulong messageId,
+            DiscordPrEmbedModel model,
+            CancellationToken ct = default
+        )
         {
             UpdatedMessages.Add((channelId, messageId, model));
             return Task.CompletedTask;
         }
 
         public Task<ulong> EnsureThreadAsync(
-            ulong channelId, ulong messageId, ulong? existingThreadId, string threadName, CancellationToken ct = default)
+            ulong channelId,
+            ulong messageId,
+            ulong? existingThreadId,
+            string threadName,
+            CancellationToken ct = default
+        )
         {
             if (existingThreadId.HasValue)
             {
@@ -425,7 +614,11 @@ public sealed class PrSyncServiceTests : IDisposable
         }
 
         public Task SendThreadMessageAsync(
-            ulong threadId, string content, IReadOnlyCollection<ulong> mentionUserIds, CancellationToken ct = default)
+            ulong threadId,
+            string content,
+            IReadOnlyCollection<ulong> mentionUserIds,
+            CancellationToken ct = default
+        )
         {
             ThreadMessages.Add((threadId, content, mentionUserIds.ToArray()));
             return Task.CompletedTask;
@@ -460,7 +653,9 @@ public sealed class PrSyncServiceTests : IDisposable
             Task.FromResult((true, "ok"));
 
         public Task<(bool Success, string Message)> TestChannelAsync(
-            ulong channelId, bool sendTestMessage, CancellationToken ct = default) =>
-            Task.FromResult((true, "ok"));
+            ulong channelId,
+            bool sendTestMessage,
+            CancellationToken ct = default
+        ) => Task.FromResult((true, "ok"));
     }
 }

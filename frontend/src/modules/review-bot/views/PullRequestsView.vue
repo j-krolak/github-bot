@@ -63,7 +63,10 @@
             <div class="flex justify-end">
               <IconField>
                 <InputIcon class="pi pi-search" />
-                <InputText v-model="search" :placeholder="t('common.search', 'Search...', 'Szukaj...')" />
+                <InputText
+                  v-model="search"
+                  :placeholder="t('common.search', 'Search...', 'Szukaj...')"
+                />
               </IconField>
             </div>
           </template>
@@ -81,7 +84,11 @@
           <Column header="PR">
             <template #body="{ data }">
               <div class="flex items-center gap-3">
-                <Avatar :image="githubAvatarUrl(data.authorLogin)" shape="circle" v-tooltip.top="`@${data.authorLogin}`" />
+                <Avatar
+                  :image="githubAvatarUrl(data.authorLogin)"
+                  shape="circle"
+                  v-tooltip.top="`@${data.authorLogin}`"
+                />
                 <div class="flex min-w-0 flex-col gap-0.5">
                   <a
                     :href="data.htmlUrl"
@@ -102,20 +109,30 @@
           </Column>
           <Column :header="t('prs.col.status', 'Status', 'Status')" style="width: 160px">
             <template #body="{ data }">
-              <Tag :value="translateBadge(data.statusBadge)" :severity="badgeSeverity(data.statusBadge)" rounded />
+              <Tag
+                :value="translateBadge(data.statusBadge)"
+                :severity="badgeSeverity(data.statusBadge)"
+                rounded
+              />
             </template>
           </Column>
           <Column :header="t('prs.col.reviewers', 'Reviewers', 'Reviewerzy')">
             <template #body="{ data }">
               <div v-if="reviewers(data).length" class="flex flex-col gap-1.5">
-                <div v-for="r in reviewers(data)" :key="r.login" class="flex items-center gap-2 text-sm">
+                <div
+                  v-for="r in reviewers(data)"
+                  :key="r.login"
+                  class="flex items-center gap-2 text-sm"
+                >
                   <Avatar v-if="r.isBot" icon="pi pi-microchip-ai" shape="circle" size="small" />
                   <Avatar v-else :image="githubAvatarUrl(r.login)" shape="circle" size="small" />
                   <span class="max-w-48 truncate">{{ r.name }}</span>
                   <i :class="reviewIcon(r.state)" v-tooltip.top="reviewLabel(r.state)" />
                 </div>
               </div>
-              <span v-else class="text-sm text-muted-color">{{ t("prs.none", "None", "Brak") }}</span>
+              <span v-else class="text-sm text-muted-color">{{
+                t("prs.none", "None", "Brak")
+              }}</span>
             </template>
           </Column>
           <Column header="Discord" style="width: 110px">
@@ -142,7 +159,12 @@
               </div>
             </template>
           </Column>
-          <Column field="updatedAt" :header="t('prs.col.updated', 'Updated', 'Aktualizacja')" style="width: 140px" sortable>
+          <Column
+            field="updatedAt"
+            :header="t('prs.col.updated', 'Updated', 'Aktualizacja')"
+            style="width: 140px"
+            sortable
+          >
             <template #body="{ data }">
               <span class="text-sm text-muted-color" v-tooltip.top="formatDate(data.updatedAt)">
                 {{ relativeTime(data.updatedAt) }}
@@ -154,7 +176,9 @@
               <div class="flex gap-1">
                 <Button
                   icon="pi pi-sync"
-                  v-tooltip.top="t('prs.action.refresh', 'Refresh from GitHub', 'Odśwież z GitHuba')"
+                  v-tooltip.top="
+                    t('prs.action.refresh', 'Refresh from GitHub', 'Odśwież z GitHuba')
+                  "
                   severity="info"
                   text
                   rounded
@@ -255,7 +279,9 @@ function translateBadge(badge: string): string {
   }
 }
 
-function badgeSeverity(badge: string): "success" | "info" | "warn" | "danger" | "secondary" | "contrast" {
+function badgeSeverity(
+  badge: string,
+): "success" | "info" | "warn" | "danger" | "secondary" | "contrast" {
   switch (badge) {
     case "Approved":
       return "success";
@@ -282,7 +308,11 @@ function reviewers(pr: TrackedPullRequestDto) {
       .filter(([login]) => !pending.has(login.toLowerCase()))
       .map(([login, state]) => ({ login, state })),
   ];
-  return all.map((r) => ({ ...r, isBot: r.login.endsWith("[bot]"), name: r.login.replace(/\[bot\]$/, "") }));
+  return all.map((r) => ({
+    ...r,
+    isBot: r.login.endsWith("[bot]"),
+    name: r.login.replace(/\[bot\]$/, ""),
+  }));
 }
 
 function githubAvatarUrl(login: string) {
@@ -334,7 +364,8 @@ function relativeTime(iso: string) {
     ["minute", 60],
   ];
   for (const [unit, seconds] of units) {
-    if (Math.abs(diffSeconds) >= seconds) return rtf.format(Math.round(diffSeconds / seconds), unit);
+    if (Math.abs(diffSeconds) >= seconds)
+      return rtf.format(Math.round(diffSeconds / seconds), unit);
   }
   return rtf.format(Math.round(diffSeconds), "second");
 }
@@ -350,7 +381,11 @@ async function loadPullRequests() {
       detail:
         err instanceof Error
           ? err.message
-          : t("prs.toast.loadError", "Failed to load Pull Requests.", "Nie udało się pobrać listy PR-ów."),
+          : t(
+              "prs.toast.loadError",
+              "Failed to load Pull Requests.",
+              "Nie udało się pobrać listy PR-ów.",
+            ),
       life: 4000,
     });
   } finally {
@@ -381,7 +416,11 @@ async function refreshPr(pr: TrackedPullRequestDto) {
       detail:
         err instanceof Error
           ? err.message
-          : t("prs.toast.refreshErrorDetail", "Failed to refresh PR.", "Nie udało się odświeżyć PR-a."),
+          : t(
+              "prs.toast.refreshErrorDetail",
+              "Failed to refresh PR.",
+              "Nie udało się odświeżyć PR-a.",
+            ),
       life: 4000,
     });
   } finally {

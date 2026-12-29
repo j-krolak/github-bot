@@ -9,7 +9,8 @@ public sealed class PrSyncService(
     AppDbContext db,
     IGitHubPrClient gitHubClient,
     IDiscordNotificationService discord,
-    ILogger<PrSyncService> logger)
+    ILogger<PrSyncService> logger
+)
 {
     // One sync at a time: the background loop, a per-repo sync and a PR refresh run in different
     // scopes and would otherwise both post the same new PR to Discord
@@ -39,12 +40,12 @@ public sealed class PrSyncService(
 
     private async Task<SyncSummary> SyncAllCoreAsync(CancellationToken ct)
     {
-        var repos = await db.Repositories
-            .Where(r => r.IsEnabled)
-            .OrderBy(r => r.Id)
-            .ToListAsync(ct);
+        var repos = await db.Repositories.Where(r => r.IsEnabled).OrderBy(r => r.Id).ToListAsync(ct);
 
-        int posted = 0, updated = 0, threadNotifications = 0, errors = 0;
+        int posted = 0,
+            updated = 0,
+            threadNotifications = 0,
+            errors = 0;
 
         foreach (var repo in repos)
         {
@@ -72,8 +73,8 @@ public sealed class PrSyncService(
 
     private async Task<bool> RefreshCoreAsync(int trackedPrId, CancellationToken ct)
     {
-        var tracked = await db.PullRequests
-            .Include(p => p.Repository)
+        var tracked = await db
+            .PullRequests.Include(p => p.Repository)
             .FirstOrDefaultAsync(p => p.Id == trackedPrId, ct);
 
         if (tracked is null)
@@ -89,7 +90,8 @@ public sealed class PrSyncService(
             tracked.Repository.Name,
             tracked.PrNumber,
             tracked.Repository.CustomGitHubToken,
-            ct);
+            ct
+        );
 
         if (detail is null)
         {
@@ -101,16 +103,29 @@ public sealed class PrSyncService(
             tracked.Repository.Name,
             tracked.PrNumber,
             tracked.Repository.CustomGitHubToken,
-            ct);
+            ct
+        );
 
-        await ProcessTrackedPrAsync(tracked.Repository, tracked, detail, activity, settings, userMap, forceEmbedUpdate: true, ct);
+        await ProcessTrackedPrAsync(
+            tracked.Repository,
+            tracked,
+            detail,
+            activity,
+            settings,
+            userMap,
+            forceEmbedUpdate: true,
+            ct
+        );
         await db.SaveChangesAsync(ct);
         return true;
     }
 
     private async Task<SyncSummary> SyncRepositoryInternalAsync(MonitoredRepository repo, CancellationToken ct)
     {
-        int posted = 0, updated = 0, threadNotifications = 0, errors = 0;
+        int posted = 0,
+            updated = 0,
+            threadNotifications = 0,
+            errors = 0;
 
         try
         {
@@ -121,13 +136,12 @@ public sealed class PrSyncService(
                 repo.Owner,
                 repo.Name,
                 repo.CustomGitHubToken,
-                ct);
+                ct
+            );
 
             var openNumbers = openPrs.Select(p => p.Number).ToHashSet();
 
-            var trackedPrs = await db.PullRequests
-                .Where(p => p.RepositoryId == repo.Id)
-                .ToListAsync(ct);
+            var trackedPrs = await db.PullRequests.Where(p => p.RepositoryId == repo.Id).ToListAsync(ct);
 
             var trackedByNumber = trackedPrs.ToDictionary(p => p.PrNumber);
 
@@ -154,7 +168,8 @@ public sealed class PrSyncService(
                     repo.Name,
                     pr.Number,
                     repo.CustomGitHubToken,
-                    ct);
+                    ct
+                );
 
                 if (existing is null)
                 {
@@ -167,7 +182,15 @@ public sealed class PrSyncService(
                 else
                 {
                     var (embedUpdated, threadMsgs) = await ProcessTrackedPrAsync(
-                        repo, existing, pr, activity, settings, userMap, forceEmbedUpdate: false, ct);
+                        repo,
+                        existing,
+                        pr,
+                        activity,
+                        settings,
+                        userMap,
+                        forceEmbedUpdate: false,
+                        ct
+                    );
                     if (embedUpdated)
                     {
                         updated++;
@@ -191,7 +214,8 @@ public sealed class PrSyncService(
                     repo.Name,
                     tracked.PrNumber,
                     repo.CustomGitHubToken,
-                    ct);
+                    ct
+                );
 
                 if (detail is null)
                 {
@@ -203,10 +227,19 @@ public sealed class PrSyncService(
                     repo.Name,
                     tracked.PrNumber,
                     repo.CustomGitHubToken,
-                    ct);
+                    ct
+                );
 
                 var (embedUpdated, threadMsgs) = await ProcessTrackedPrAsync(
-                    repo, tracked, detail, activity, settings, userMap, forceEmbedUpdate: false, ct);
+                    repo,
+                    tracked,
+                    detail,
+                    activity,
+                    settings,
+                    userMap,
+                    forceEmbedUpdate: false,
+                    ct
+                );
                 if (embedUpdated)
                 {
                     updated++;
@@ -220,8 +253,11 @@ public sealed class PrSyncService(
 
             if (posted > 0 || updated > 0 || threadNotifications > 0)
             {
-                AddLog("Info", repo.FullName,
-                    $"Synced: {posted} posted, {updated} updated, {threadNotifications} thread notifications.");
+                AddLog(
+                    "Info",
+                    repo.FullName,
+                    $"Synced: {posted} posted, {updated} updated, {threadNotifications} thread notifications."
+                );
             }
 
             await db.SaveChangesAsync(ct);
@@ -244,7 +280,8 @@ public sealed class PrSyncService(
         GitHubPrSummary pr,
         GitHubPrActivity activity,
         IReadOnlyDictionary<string, ulong> userMap,
-        CancellationToken ct)
+        CancellationToken ct
+    )
     {
         var reviewerStates = PrStateEvaluator.ComputeReviewerStates(activity.Reviews);
         var embedModel = BuildEmbedModel(repo.FullName, pr, reviewerStates, userMap);
@@ -253,17 +290,13 @@ public sealed class PrSyncService(
         ulong? messageId = null;
         if (discord.IsConfigured && repo.DiscordChannelId > 0)
         {
-            var mentionIds = pr.RequestedReviewers
-                .Where(userMap.ContainsKey)
+            var mentionIds = pr
+                .RequestedReviewers.Where(userMap.ContainsKey)
                 .Select(login => userMap[login])
                 .Distinct()
                 .ToList();
 
-            messageId = await discord.SendPullRequestMessageAsync(
-                repo.DiscordChannelId,
-                embedModel,
-                mentionIds,
-                ct);
+            messageId = await discord.SendPullRequestMessageAsync(repo.DiscordChannelId, embedModel, mentionIds, ct);
         }
 
         var tracked = new TrackedPullRequest
@@ -287,7 +320,7 @@ public sealed class PrSyncService(
             LastMessageHash = messageId.HasValue ? hash : null,
             GitHubUpdatedAt = pr.UpdatedAt,
             CreatedAt = DateTimeOffset.UtcNow,
-            UpdatedAt = DateTimeOffset.UtcNow
+            UpdatedAt = DateTimeOffset.UtcNow,
         };
 
         db.PullRequests.Add(tracked);
@@ -302,7 +335,8 @@ public sealed class PrSyncService(
         BotSettings settings,
         IReadOnlyDictionary<string, ulong> userMap,
         bool forceEmbedUpdate,
-        CancellationToken ct)
+        CancellationToken ct
+    )
     {
         var previousRequested = PrStateEvaluator.DeserializeOrDefault<List<string>>(tracked.RequestedReviewersJson, []);
         var knownReviewIds = PrStateEvaluator.DeserializeOrDefault<List<long>>(tracked.KnownReviewIdsJson, []);
@@ -325,8 +359,8 @@ public sealed class PrSyncService(
         {
             if (tracked.DiscordMessageId is null)
             {
-                var mentionIds = pr.RequestedReviewers
-                    .Where(userMap.ContainsKey)
+                var mentionIds = pr
+                    .RequestedReviewers.Where(userMap.ContainsKey)
                     .Select(login => userMap[login])
                     .Distinct()
                     .ToList();
@@ -336,7 +370,8 @@ public sealed class PrSyncService(
                     repo.DiscordChannelId,
                     embedModel,
                     mentionIds,
-                    ct);
+                    ct
+                );
                 tracked.LastMessageHash = newHash;
                 embedUpdated = true;
             }
@@ -346,7 +381,8 @@ public sealed class PrSyncService(
                     tracked.DiscordChannelId,
                     tracked.DiscordMessageId.Value,
                     embedModel,
-                    ct);
+                    ct
+                );
                 tracked.LastMessageHash = newHash;
                 embedUpdated = true;
             }
@@ -354,7 +390,11 @@ public sealed class PrSyncService(
             if (tracked.DiscordMessageId.HasValue)
             {
                 var badge = PrStateEvaluator.ComputeOverallStatusBadge(
-                    pr.State, pr.IsDraft, pr.RequestedReviewers, reviewerStates);
+                    pr.State,
+                    pr.IsDraft,
+                    pr.RequestedReviewers,
+                    reviewerStates
+                );
                 var threadName = $"{PrStateEvaluator.GetStatusEmoji(badge)} PR #{pr.Number}: {pr.Title}";
                 var hadThread = tracked.DiscordThreadId.HasValue;
 
@@ -378,13 +418,15 @@ public sealed class PrSyncService(
                         tracked.DiscordMessageId.Value,
                         tracked.DiscordThreadId,
                         threadName,
-                        ct);
+                        ct
+                    );
 
                     await discord.SendThreadMessageAsync(
                         tracked.DiscordThreadId.Value,
                         $"👀 Przypisano do review: {string.Join(", ", reviewerDisplay)}\n🔗 {pr.HtmlUrl}",
                         mentionIds,
-                        ct);
+                        ct
+                    );
                     threadMessagesSent++;
                 }
 
@@ -394,8 +436,10 @@ public sealed class PrSyncService(
                     foreach (var review in newReviews)
                     {
                         // Skip empty COMMENTED review wrappers (the actual inline comment arrives via PR review comments)
-                        if (review.State.Equals("COMMENTED", StringComparison.OrdinalIgnoreCase) &&
-                            string.IsNullOrWhiteSpace(review.Body))
+                        if (
+                            review.State.Equals("COMMENTED", StringComparison.OrdinalIgnoreCase)
+                            && string.IsNullOrWhiteSpace(review.Body)
+                        )
                         {
                             continue;
                         }
@@ -404,7 +448,8 @@ public sealed class PrSyncService(
                         var targetText = string.Empty;
                         if (!review.AuthorLogin.Equals(pr.AuthorLogin, StringComparison.OrdinalIgnoreCase))
                         {
-                            targetText = PrStateEvaluator.FormatUserMention(pr.AuthorLogin, userMap, out var authorId) + " — ";
+                            targetText =
+                                PrStateEvaluator.FormatUserMention(pr.AuthorLogin, userMap, out var authorId) + " — ";
                             if (authorId.HasValue)
                             {
                                 mentionIds.Add(authorId.Value);
@@ -416,7 +461,7 @@ public sealed class PrSyncService(
                             "APPROVED" => ("✅", "zatwierdził(a) PR"),
                             "CHANGES_REQUESTED" => ("🔴", "poprosił(a) o zmiany"),
                             "DISMISSED" => ("⚪", "odrzucił(a) review"),
-                            _ => ("💬", "dodał(a) review")
+                            _ => ("💬", "dodał(a) review"),
                         };
 
                         var bodySnippet = string.IsNullOrWhiteSpace(review.Body)
@@ -430,13 +475,15 @@ public sealed class PrSyncService(
                             tracked.DiscordMessageId.Value,
                             tracked.DiscordThreadId,
                             threadName,
-                            ct);
+                            ct
+                        );
 
                         await discord.SendThreadMessageAsync(
                             tracked.DiscordThreadId.Value,
                             $"{icon} {targetText}**{review.AuthorLogin}** {label}{bodySnippet}\n🔗 {link}",
                             mentionIds,
-                            ct);
+                            ct
+                        );
                         threadMessagesSent++;
                     }
                 }
@@ -452,7 +499,9 @@ public sealed class PrSyncService(
                         if (!comment.AuthorLogin.Equals(pr.AuthorLogin, StringComparison.OrdinalIgnoreCase))
                         {
                             // Reviewer / other user commented -> ping PR author
-                            recipients.Add(PrStateEvaluator.FormatUserMention(pr.AuthorLogin, userMap, out var authorId));
+                            recipients.Add(
+                                PrStateEvaluator.FormatUserMention(pr.AuthorLogin, userMap, out var authorId)
+                            );
                             if (authorId.HasValue)
                             {
                                 mentionIds.Add(authorId.Value);
@@ -461,8 +510,8 @@ public sealed class PrSyncService(
                         else
                         {
                             // PR author replied -> ping reviewers (requested or who previously reviewed)
-                            var reviewerLogins = pr.RequestedReviewers
-                                .Concat(reviewerStates.Keys)
+                            var reviewerLogins = pr
+                                .RequestedReviewers.Concat(reviewerStates.Keys)
                                 .Where(l => !l.Equals(pr.AuthorLogin, StringComparison.OrdinalIgnoreCase))
                                 .Distinct(StringComparer.OrdinalIgnoreCase)
                                 .ToList();
@@ -477,9 +526,8 @@ public sealed class PrSyncService(
                             }
                         }
 
-                        var recipientPrefix = recipients.Count > 0
-                            ? string.Join(" ", recipients) + " — "
-                            : string.Empty;
+                        var recipientPrefix =
+                            recipients.Count > 0 ? string.Join(" ", recipients) + " — " : string.Empty;
 
                         var location = string.IsNullOrWhiteSpace(comment.FilePath)
                             ? "dodał(a) komentarz w PR"
@@ -493,13 +541,15 @@ public sealed class PrSyncService(
                             tracked.DiscordMessageId.Value,
                             tracked.DiscordThreadId,
                             threadName,
-                            ct);
+                            ct
+                        );
 
                         await discord.SendThreadMessageAsync(
                             tracked.DiscordThreadId.Value,
                             $"💬 {recipientPrefix}**{comment.AuthorLogin}** {location}:\n> {snippet}\n🔗 {link}",
                             mentionIds,
-                            ct);
+                            ct
+                        );
                         threadMessagesSent++;
                     }
                 }
@@ -519,19 +569,18 @@ public sealed class PrSyncService(
                 }
 
                 // 5. If PR transitioned to Merged or Closed and a thread is already open, post a closing note
-                if (previousState == PullRequestStatus.Open &&
-                    pr.State != PullRequestStatus.Open &&
-                    tracked.DiscordThreadId.HasValue)
+                if (
+                    previousState == PullRequestStatus.Open
+                    && pr.State != PullRequestStatus.Open
+                    && tracked.DiscordThreadId.HasValue
+                )
                 {
-                    var statusLine = pr.State == PullRequestStatus.Merged
-                        ? $"🟣 PR #{pr.Number} został **zmergowany**!"
-                        : $"⚫ PR #{pr.Number} został **zamknięty** bez mergowania.";
+                    var statusLine =
+                        pr.State == PullRequestStatus.Merged
+                            ? $"🟣 PR #{pr.Number} został **zmergowany**!"
+                            : $"⚫ PR #{pr.Number} został **zamknięty** bez mergowania.";
 
-                    await discord.SendThreadMessageAsync(
-                        tracked.DiscordThreadId.Value,
-                        statusLine,
-                        [],
-                        ct);
+                    await discord.SendThreadMessageAsync(tracked.DiscordThreadId.Value, statusLine, [], ct);
                     threadMessagesSent++;
                     await discord.ArchiveThreadAsync(tracked.DiscordThreadId.Value, ct);
                 }
@@ -551,9 +600,11 @@ public sealed class PrSyncService(
         tracked.RequestedReviewersJson = PrStateEvaluator.Serialize(pr.RequestedReviewers);
         tracked.ReviewerStatesJson = PrStateEvaluator.Serialize(reviewerStates);
         tracked.KnownReviewIdsJson = PrStateEvaluator.Serialize(
-            knownReviewIds.Concat(activity.Reviews.Select(r => r.Id)).Distinct().ToList());
+            knownReviewIds.Concat(activity.Reviews.Select(r => r.Id)).Distinct().ToList()
+        );
         tracked.KnownCommentIdsJson = PrStateEvaluator.Serialize(
-            knownCommentIds.Concat(activity.Comments.Select(c => c.Id)).Distinct().ToList());
+            knownCommentIds.Concat(activity.Comments.Select(c => c.Id)).Distinct().ToList()
+        );
         tracked.UpdatedAt = DateTimeOffset.UtcNow;
 
         return (embedUpdated, threadMessagesSent);
@@ -563,7 +614,8 @@ public sealed class PrSyncService(
         string repoFullName,
         GitHubPrSummary pr,
         IReadOnlyDictionary<string, string> reviewerStates,
-        IReadOnlyDictionary<string, ulong> userMap)
+        IReadOnlyDictionary<string, ulong> userMap
+    )
     {
         var authorDisplay = userMap.TryGetValue(pr.AuthorLogin, out var authorId)
             ? $"<@{authorId}> (`{pr.AuthorLogin}`)"
@@ -582,7 +634,8 @@ public sealed class PrSyncService(
             pr.State,
             pr.RequestedReviewers,
             reviewerStates,
-            userMap);
+            userMap
+        );
     }
 
     private async Task<Dictionary<string, ulong>> LoadUserMapAsync(CancellationToken ct)
@@ -613,13 +666,15 @@ public sealed class PrSyncService(
 
     private void AddLog(string level, string? repoFullName, string message)
     {
-        db.SyncLogs.Add(new SyncLog
-        {
-            Timestamp = DateTimeOffset.UtcNow,
-            Level = level,
-            RepositoryFullName = repoFullName,
-            Message = PrStateEvaluator.Truncate(message, 1000)
-        });
+        db.SyncLogs.Add(
+            new SyncLog
+            {
+                Timestamp = DateTimeOffset.UtcNow,
+                Level = level,
+                RepositoryFullName = repoFullName,
+                Message = PrStateEvaluator.Truncate(message, 1000),
+            }
+        );
     }
 
     private async Task TrimOldLogsAsync(CancellationToken ct)
@@ -630,10 +685,7 @@ public sealed class PrSyncService(
             return;
         }
 
-        var toRemove = await db.SyncLogs
-            .OrderBy(l => l.Id)
-            .Take(count - 200)
-            .ToListAsync(ct);
+        var toRemove = await db.SyncLogs.OrderBy(l => l.Id).Take(count - 200).ToListAsync(ct);
 
         db.SyncLogs.RemoveRange(toRemove);
         await db.SaveChangesAsync(ct);

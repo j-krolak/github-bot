@@ -13,17 +13,17 @@ public static class PullRequestEndpoints
 
         group.MapGet("/", async (int? repositoryId, string? state, AppDbContext db, CancellationToken ct) =>
         {
-            var query = db.PullRequests
-                .AsNoTracking()
-                .Include(p => p.Repository)
-                .AsQueryable();
+            var query = db.PullRequests.AsNoTracking().Include(p => p.Repository).AsQueryable();
 
             if (repositoryId.HasValue)
             {
                 query = query.Where(p => p.RepositoryId == repositoryId.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(state) && Enum.TryParse<PullRequestStatus>(state, ignoreCase: true, out var parsedState))
+            if (
+                !string.IsNullOrWhiteSpace(state)
+                && Enum.TryParse<PullRequestStatus>(state, ignoreCase: true, out var parsedState)
+            )
             {
                 query = query.Where(p => p.State == parsedState);
             }
@@ -36,33 +36,39 @@ public static class PullRequestEndpoints
                 .Take(200)
                 .ToList();
 
-            var result = items.Select(p =>
-            {
-                var requested = PrStateEvaluator.DeserializeOrDefault<List<string>>(p.RequestedReviewersJson, []);
-                var states = PrStateEvaluator.DeserializeOrDefault<Dictionary<string, string>>(p.ReviewerStatesJson, []);
-                var badge = PrStateEvaluator.ComputeOverallStatusBadge(p.State, p.IsDraft, requested, states);
+            var result = items
+                .Select(p =>
+                {
+                    var requested = PrStateEvaluator.DeserializeOrDefault<List<string>>(p.RequestedReviewersJson, []);
+                    var states = PrStateEvaluator.DeserializeOrDefault<Dictionary<string, string>>(
+                        p.ReviewerStatesJson,
+                        []
+                    );
+                    var badge = PrStateEvaluator.ComputeOverallStatusBadge(p.State, p.IsDraft, requested, states);
 
-                return new TrackedPullRequestDto(
-                    p.Id,
-                    p.RepositoryId,
-                    p.Repository.FullName,
-                    p.PrNumber,
-                    p.Title,
-                    p.HtmlUrl,
-                    p.AuthorLogin,
-                    p.HeadBranch,
-                    p.BaseBranch,
-                    p.IsDraft,
-                    p.State.ToString(),
-                    badge,
-                    requested,
-                    states,
-                    p.DiscordChannelId.ToString(),
-                    p.DiscordMessageId?.ToString(),
-                    p.DiscordThreadId?.ToString(),
-                    p.CreatedAt,
-                    p.UpdatedAt);
-            }).ToList();
+                    return new TrackedPullRequestDto(
+                        p.Id,
+                        p.RepositoryId,
+                        p.Repository.FullName,
+                        p.PrNumber,
+                        p.Title,
+                        p.HtmlUrl,
+                        p.AuthorLogin,
+                        p.HeadBranch,
+                        p.BaseBranch,
+                        p.IsDraft,
+                        p.State.ToString(),
+                        badge,
+                        requested,
+                        states,
+                        p.DiscordChannelId.ToString(),
+                        p.DiscordMessageId?.ToString(),
+                        p.DiscordThreadId?.ToString(),
+                        p.CreatedAt,
+                        p.UpdatedAt
+                    );
+                })
+                .ToList();
 
             return Results.Ok(result);
         });

@@ -44,7 +44,8 @@ public static class PrStateEvaluator
         PullRequestStatus state,
         bool isDraft,
         IReadOnlyList<string> requestedReviewers,
-        IReadOnlyDictionary<string, string> reviewerStates)
+        IReadOnlyDictionary<string, string> reviewerStates
+    )
     {
         if (state == PullRequestStatus.Merged)
         {
@@ -66,8 +67,10 @@ public static class PrStateEvaluator
             return "Changes Requested";
         }
 
-        if (reviewerStates.Values.Any(v => v.Equals("APPROVED", StringComparison.OrdinalIgnoreCase)) &&
-            requestedReviewers.Count == 0)
+        if (
+            reviewerStates.Values.Any(v => v.Equals("APPROVED", StringComparison.OrdinalIgnoreCase))
+            && requestedReviewers.Count == 0
+        )
         {
             return "Approved";
         }
@@ -80,16 +83,17 @@ public static class PrStateEvaluator
         return "Open";
     }
 
-    public static string GetStatusEmoji(string badge) => badge switch
-    {
-        "Merged" => "🟣",
-        "Closed" => "⚫",
-        "Approved" => "✅",
-        "Changes Requested" => "🔴",
-        "Draft" => "📝",
-        "Awaiting Review" => "👀",
-        _ => "🔵"
-    };
+    public static string GetStatusEmoji(string badge) =>
+        badge switch
+        {
+            "Merged" => "🟣",
+            "Closed" => "⚫",
+            "Approved" => "✅",
+            "Changes Requested" => "🔴",
+            "Draft" => "📝",
+            "Awaiting Review" => "👀",
+            _ => "🔵",
+        };
 
     public static string ComputeMessageHash(DiscordPrEmbedModel model)
     {
@@ -105,10 +109,10 @@ public static class PrStateEvaluator
             model.IsDraft,
             model.State,
             Requested = model.RequestedReviewers.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
-            States = model.ReviewerStates
-                .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            States = model
+                .ReviewerStates.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kv => $"{kv.Key}:{kv.Value}")
-                .ToArray()
+                .ToArray(),
         };
 
         var json = JsonSerializer.Serialize(payload, JsonOptions);
@@ -118,7 +122,8 @@ public static class PrStateEvaluator
 
     public static List<string> FindNewReviewers(
         IReadOnlyCollection<string> previousRequested,
-        IReadOnlyCollection<string> currentRequested)
+        IReadOnlyCollection<string> currentRequested
+    )
     {
         var previousSet = new HashSet<string>(previousRequested, StringComparer.OrdinalIgnoreCase);
         return currentRequested
@@ -129,7 +134,8 @@ public static class PrStateEvaluator
 
     public static List<GitHubPrReview> FindNewReviews(
         IReadOnlyCollection<long> knownReviewIds,
-        IReadOnlyList<GitHubPrReview> currentReviews)
+        IReadOnlyList<GitHubPrReview> currentReviews
+    )
     {
         var known = new HashSet<long>(knownReviewIds);
         return currentReviews
@@ -142,20 +148,18 @@ public static class PrStateEvaluator
 
     public static List<GitHubPrComment> FindNewComments(
         IReadOnlyCollection<long> knownCommentIds,
-        IReadOnlyList<GitHubPrComment> currentComments)
+        IReadOnlyList<GitHubPrComment> currentComments
+    )
     {
         var known = new HashSet<long>(knownCommentIds);
-        return currentComments
-            .Where(c => !known.Contains(c.Id))
-            .OrderBy(c => c.CreatedAt)
-            .ThenBy(c => c.Id)
-            .ToList();
+        return currentComments.Where(c => !known.Contains(c.Id)).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToList();
     }
 
     public static string FormatUserMention(
         string gitHubLogin,
         IReadOnlyDictionary<string, ulong> userMap,
-        out ulong? discordUserId)
+        out ulong? discordUserId
+    )
     {
         if (userMap.TryGetValue(gitHubLogin, out var id))
         {

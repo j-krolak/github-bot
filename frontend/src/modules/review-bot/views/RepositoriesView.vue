@@ -68,7 +68,11 @@
               }}
             </Message>
           </template>
-          <Column field="fullName" :header="t('repos.col.repository', 'Repository', 'Repozytorium')" sortable>
+          <Column
+            field="fullName"
+            :header="t('repos.col.repository', 'Repository', 'Repozytorium')"
+            sortable
+          >
             <template #body="{ data }">
               <div class="flex flex-col gap-1">
                 <Button
@@ -83,17 +87,29 @@
                   class="w-fit px-0 py-0 font-mono"
                 />
                 <Message v-if="data.lastError" severity="error" size="small" variant="simple">
-                  {{ t("repos.errorPrefix", "Error: {error}", "Błąd: {error}", { error: data.lastError }) }}
+                  {{
+                    t("repos.errorPrefix", "Error: {error}", "Błąd: {error}", {
+                      error: data.lastError,
+                    })
+                  }}
                 </Message>
               </div>
             </template>
           </Column>
-          <Column field="discordChannelId" :header="t('repos.col.channel', 'Discord Channel (ID)', 'Kanał Discord (ID)')">
+          <Column
+            field="discordChannelId"
+            :header="t('repos.col.channel', 'Discord Channel (ID)', 'Kanał Discord (ID)')"
+          >
             <template #body="{ data }">
               <Chip :label="data.discordChannelId" icon="pi pi-hashtag" class="font-mono text-xs" />
             </template>
           </Column>
-          <Column field="isEnabled" :header="t('repos.col.status', 'Status', 'Status')" style="width: 120px" sortable>
+          <Column
+            field="isEnabled"
+            :header="t('repos.col.status', 'Status', 'Status')"
+            style="width: 120px"
+            sortable
+          >
             <template #body="{ data }">
               <Tag
                 :value="
@@ -105,7 +121,11 @@
               />
             </template>
           </Column>
-          <Column field="ignoreDrafts" :header="t('repos.col.drafts', 'Drafts', 'Drafty')" style="width: 130px">
+          <Column
+            field="ignoreDrafts"
+            :header="t('repos.col.drafts', 'Drafts', 'Drafty')"
+            style="width: 130px"
+          >
             <template #body="{ data }">
               <Tag
                 :value="
@@ -117,17 +137,31 @@
               />
             </template>
           </Column>
-          <Column field="openPrCount" :header="t('repos.col.openPrs', 'Open PRs', 'Otwarte PR')" style="width: 110px" sortable>
+          <Column
+            field="openPrCount"
+            :header="t('repos.col.openPrs', 'Open PRs', 'Otwarte PR')"
+            style="width: 110px"
+            sortable
+          >
             <template #body="{ data }">
-              <Badge :value="data.openPrCount" :severity="data.openPrCount > 0 ? 'warn' : 'secondary'" />
+              <Badge
+                :value="data.openPrCount"
+                :severity="data.openPrCount > 0 ? 'warn' : 'secondary'"
+              />
             </template>
           </Column>
-          <Column field="lastPolledAt" :header="t('repos.col.lastPoll', 'Last poll', 'Ostatni poll')" style="width: 170px">
+          <Column
+            field="lastPolledAt"
+            :header="t('repos.col.lastPoll', 'Last poll', 'Ostatni poll')"
+            style="width: 170px"
+          >
             <template #body="{ data }">
               <span class="text-xs">
                 {{
                   data.lastPolledAt
-                    ? new Date(data.lastPolledAt).toLocaleString(locale === "en" ? "en-US" : "pl-PL")
+                    ? new Date(data.lastPolledAt).toLocaleString(
+                        locale === "en" ? "en-US" : "pl-PL",
+                      )
                     : "—"
                 }}
               </span>
@@ -220,7 +254,13 @@
               <InputText
                 id="channelId"
                 v-model="form.discordChannelId"
-                :placeholder="t('repos.form.channelPlaceholder', 'e.g. 1234567890123456789', 'np. 1234567890123456789')"
+                :placeholder="
+                  t(
+                    'repos.form.channelPlaceholder',
+                    'e.g. 1234567890123456789',
+                    'np. 1234567890123456789',
+                  )
+                "
               />
               <label for="channelId">
                 {{ t("repos.form.channelId", "Discord Channel ID", "Discord Channel ID") }}
@@ -247,7 +287,11 @@
               toggleMask
               :placeholder="
                 editingHasCustomToken
-                  ? t('repos.form.tokenSaved', 'Saved (leave blank to keep)', 'Zapisany (zostaw puste, aby zachować)')
+                  ? t(
+                      'repos.form.tokenSaved',
+                      'Saved (leave blank to keep)',
+                      'Zapisany (zostaw puste, aby zachować)',
+                    )
                   : t(
                       'repos.form.tokenEnvFallback',
                       'Leave blank to use GITHUB_TOKEN from ENV',
@@ -256,7 +300,13 @@
               "
             />
             <label for="customToken">
-              {{ t("repos.form.customToken", "Custom GitHub Token (optional)", "Własny GitHub Token (opcjonalnie)") }}
+              {{
+                t(
+                  "repos.form.customToken",
+                  "Custom GitHub Token (optional)",
+                  "Własny GitHub Token (opcjonalnie)",
+                )
+              }}
             </label>
           </IftaLabel>
           <div v-if="editingHasCustomToken" class="flex items-center gap-2">
@@ -298,8 +348,18 @@
       </Fluid>
 
       <template #footer>
-        <Button :label="t('common.cancel', 'Cancel', 'Anuluj')" severity="secondary" text @click="dialogVisible = false" />
-        <Button :label="t('common.save', 'Save', 'Zapisz')" icon="pi pi-check" :loading="saving" @click="saveRepo" />
+        <Button
+          :label="t('common.cancel', 'Cancel', 'Anuluj')"
+          severity="secondary"
+          text
+          @click="dialogVisible = false"
+        />
+        <Button
+          :label="t('common.save', 'Save', 'Zapisz')"
+          icon="pi pi-check"
+          :loading="saving"
+          @click="saveRepo"
+        />
       </template>
     </Dialog>
   </div>
@@ -381,7 +441,11 @@ async function loadRepos() {
       detail:
         err instanceof Error
           ? err.message
-          : t("repos.toast.loadError", "Failed to load repositories.", "Nie udało się pobrać repozytoriów."),
+          : t(
+              "repos.toast.loadError",
+              "Failed to load repositories.",
+              "Nie udało się pobrać repozytoriów.",
+            ),
       life: 4000,
     });
   } finally {
@@ -455,7 +519,11 @@ async function saveRepo() {
       detail:
         err instanceof Error
           ? err.message
-          : t("repos.toast.saveError", "Failed to save repository.", "Nie udało się zapisać repozytorium."),
+          : t(
+              "repos.toast.saveError",
+              "Failed to save repository.",
+              "Nie udało się zapisać repozytorium.",
+            ),
       life: 4000,
     });
   } finally {
@@ -494,7 +562,9 @@ async function syncRepo(repo: RepositoryDto) {
     const summary = await api.syncRepository(repo.id);
     toast.add({
       severity: summary.errors > 0 ? "warn" : "success",
-      summary: t("repos.toast.syncedTitle", "Synced {repo}", "Zsynchronizowano {repo}", { repo: repo.fullName }),
+      summary: t("repos.toast.syncedTitle", "Synced {repo}", "Zsynchronizowano {repo}", {
+        repo: repo.fullName,
+      }),
       detail: t(
         "repos.toast.syncedDetail",
         "New: {posted}, updated: {updated}, thread alerts: {threads}",
@@ -515,7 +585,11 @@ async function syncRepo(repo: RepositoryDto) {
       detail:
         err instanceof Error
           ? err.message
-          : t("repos.toast.syncError", "Failed to sync repository.", "Nie udało się zsynchronizować."),
+          : t(
+              "repos.toast.syncError",
+              "Failed to sync repository.",
+              "Nie udało się zsynchronizować.",
+            ),
       life: 4000,
     });
   } finally {
@@ -542,7 +616,9 @@ function confirmDelete(repo: RepositoryDto) {
         toast.add({
           severity: "success",
           summary: t("common.deleted", "Deleted", "Usunięto"),
-          detail: t("repos.toast.deleted", "Removed {repo}.", "Usunięto {repo}.", { repo: repo.fullName }),
+          detail: t("repos.toast.deleted", "Removed {repo}.", "Usunięto {repo}.", {
+            repo: repo.fullName,
+          }),
           life: 3000,
         });
         await loadRepos();
@@ -553,7 +629,11 @@ function confirmDelete(repo: RepositoryDto) {
           detail:
             err instanceof Error
               ? err.message
-              : t("repos.toast.deleteError", "Failed to delete repository.", "Nie udało się usunąć repozytorium."),
+              : t(
+                  "repos.toast.deleteError",
+                  "Failed to delete repository.",
+                  "Nie udało się usunąć repozytorium.",
+                ),
           life: 4000,
         });
       }

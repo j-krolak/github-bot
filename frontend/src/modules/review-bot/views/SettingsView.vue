@@ -3,7 +3,9 @@
     <Toolbar style="background: transparent; border: 0; padding: 0">
       <template #start>
         <div class="flex flex-col gap-0.5">
-          <span class="text-2xl font-bold">{{ t("settings.title", "Bot Settings", "Ustawienia bota") }}</span>
+          <span class="text-2xl font-bold">{{
+            t("settings.title", "Bot Settings", "Ustawienia bota")
+          }}</span>
           <span class="text-sm text-muted-color">
             {{
               t(
@@ -26,7 +28,15 @@
     </Toolbar>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      <Panel :header="t('settings.polling.title', 'Polling & Discord Threads', 'Polling i zachowanie wątków Discord')">
+      <Panel
+        :header="
+          t(
+            'settings.polling.title',
+            'Polling & Discord Threads',
+            'Polling i zachowanie wątków Discord',
+          )
+        "
+      >
         <Fluid class="flex flex-col gap-5">
           <div class="flex flex-col gap-1">
             <IftaLabel>
@@ -39,7 +49,13 @@
                 suffix=" s"
               />
               <label for="pollInterval">
-                {{ t("settings.polling.interval", "GitHub poll interval (seconds)", "Interwał sprawdzania GitHub (sekundy)") }}
+                {{
+                  t(
+                    "settings.polling.interval",
+                    "GitHub poll interval (seconds)",
+                    "Interwał sprawdzania GitHub (sekundy)",
+                  )
+                }}
               </label>
             </IftaLabel>
             <Message severity="secondary" size="small" variant="simple">
@@ -74,7 +90,11 @@
                 }}
               </Message>
             </div>
-            <ToggleSwitch v-model="form.openThreadOnComments" inputId="swComments" class="shrink-0" />
+            <ToggleSwitch
+              v-model="form.openThreadOnComments"
+              inputId="swComments"
+              class="shrink-0"
+            />
           </div>
 
           <div class="flex items-center justify-between gap-4">
@@ -122,7 +142,11 @@
                 }}
               </Message>
             </div>
-            <ToggleSwitch v-model="form.notifyNewReviewersInThread" inputId="swNewReviewers" class="shrink-0" />
+            <ToggleSwitch
+              v-model="form.notifyNewReviewersInThread"
+              inputId="swNewReviewers"
+              class="shrink-0"
+            />
           </div>
         </Fluid>
       </Panel>
@@ -146,7 +170,9 @@
                   toggle-mask
                   fluid
                   :input-props="noAutofill"
-                  :placeholder="t('settings.tokens.placeholder', 'Paste a new token', 'Wklej nowy token')"
+                  :placeholder="
+                    t('settings.tokens.placeholder', 'Paste a new token', 'Wklej nowy token')
+                  "
                 />
                 <Button
                   icon="pi pi-check"
@@ -159,7 +185,13 @@
                   v-if="row.source === 'db'"
                   icon="pi pi-trash"
                   severity="secondary"
-                  :title="t('settings.tokens.remove', 'Remove token saved in the panel', 'Usuń token zapisany w panelu')"
+                  :title="
+                    t(
+                      'settings.tokens.remove',
+                      'Remove token saved in the panel',
+                      'Usuń token zapisany w panelu',
+                    )
+                  "
                   :loading="savingToken === row.kind"
                   @click="saveToken(row.kind, true)"
                 />
@@ -178,7 +210,13 @@
         </Panel>
 
         <Panel
-          :header="t('settings.discordTest.title', 'Test Discord Channel Connection', 'Test połączenia z kanałem Discord')"
+          :header="
+            t(
+              'settings.discordTest.title',
+              'Test Discord Channel Connection',
+              'Test połączenia z kanałem Discord',
+            )
+          "
         >
           <Fluid class="flex flex-col gap-4">
             <InputGroup>
@@ -189,16 +227,26 @@
                 <InputText
                   id="testChannelId"
                   v-model="testChannelId"
-                  :placeholder="t('repos.form.channelPlaceholder', 'e.g. 1234567890123456789', 'np. 1234567890123456789')"
+                  :placeholder="
+                    t(
+                      'repos.form.channelPlaceholder',
+                      'e.g. 1234567890123456789',
+                      'np. 1234567890123456789',
+                    )
+                  "
                 />
                 <label for="testChannelId">
-                  {{ t("settings.discordTest.channelId", "Discord Channel ID", "Discord Channel ID") }}
+                  {{
+                    t("settings.discordTest.channelId", "Discord Channel ID", "Discord Channel ID")
+                  }}
                 </label>
               </IftaLabel>
             </InputGroup>
             <div class="flex justify-end">
               <Button
-                :label="t('settings.discordTest.sendButton', 'Send test Embed', 'Wyślij testowy Embed')"
+                :label="
+                  t('settings.discordTest.sendButton', 'Send test Embed', 'Wyślij testowy Embed')
+                "
                 icon="pi pi-send"
                 severity="info"
                 :loading="testingDiscord"
@@ -245,12 +293,27 @@ const tokenInputs = reactive<Record<TokenKind, string>>({ github: "", discord: "
 const savingToken = ref<TokenKind | null>(null);
 
 const tokenRows = computed(() => [
-  { kind: "github" as const, envName: "GITHUB_TOKEN", icon: "pi pi-github", source: tokenSources.github },
-  { kind: "discord" as const, envName: "DISCORD_BOT_TOKEN", icon: "pi pi-discord", source: tokenSources.discord },
+  {
+    kind: "github" as const,
+    envName: "GITHUB_TOKEN",
+    icon: "pi pi-github",
+    source: tokenSources.github,
+  },
+  {
+    kind: "discord" as const,
+    envName: "DISCORD_BOT_TOKEN",
+    icon: "pi pi-discord",
+    source: tokenSources.discord,
+  },
 ]);
 
 // Keep password managers from offering saved logins in the token fields
-const noAutofill = { autocomplete: "off", "data-bwignore": "true", "data-1p-ignore": "true", "data-lpignore": "true" };
+const noAutofill = {
+  autocomplete: "off",
+  "data-bwignore": "true",
+  "data-1p-ignore": "true",
+  "data-lpignore": "true",
+};
 
 function applyTokenSources(s: BotSettingsDto) {
   tokenSources.github = s.gitHubTokenSource;
@@ -258,8 +321,10 @@ function applyTokenSources(s: BotSettingsDto) {
 }
 
 function sourceLabel(source: TokenSource) {
-  if (source === "db") return t("settings.tokens.fromPanel", "Configured (panel)", "Skonfigurowany (panel)");
-  if (source === "env") return t("settings.tokens.fromEnv", "Configured (.env)", "Skonfigurowany (.env)");
+  if (source === "db")
+    return t("settings.tokens.fromPanel", "Configured (panel)", "Skonfigurowany (panel)");
+  if (source === "env")
+    return t("settings.tokens.fromEnv", "Configured (.env)", "Skonfigurowany (.env)");
   return t("settings.env.missing", "Missing", "Brak");
 }
 
@@ -273,8 +338,16 @@ async function saveToken(kind: TokenKind, clear = false) {
       severity: "success",
       summary: t("common.saved", "Saved", "Zapisano"),
       detail: clear
-        ? t("settings.tokens.removed", "Token removed, .env is used again.", "Token usunięty, znów używany jest .env.")
-        : t("settings.tokens.valid", `Token is valid (${result.message}).`, `Token poprawny (${result.message}).`),
+        ? t(
+            "settings.tokens.removed",
+            "Token removed, .env is used again.",
+            "Token usunięty, znów używany jest .env.",
+          )
+        : t(
+            "settings.tokens.valid",
+            `Token is valid (${result.message}).`,
+            `Token poprawny (${result.message}).`,
+          ),
       life: 4000,
     });
   } catch (err) {
@@ -312,7 +385,11 @@ async function loadSettings() {
       detail:
         err instanceof Error
           ? err.message
-          : t("settings.toast.loadError", "Failed to load settings.", "Nie udało się pobrać ustawień."),
+          : t(
+              "settings.toast.loadError",
+              "Failed to load settings.",
+              "Nie udało się pobrać ustawień.",
+            ),
       life: 4000,
     });
   }
@@ -325,7 +402,11 @@ async function saveSettings() {
     toast.add({
       severity: "success",
       summary: t("common.saved", "Saved", "Zapisano"),
-      detail: t("settings.toast.saved", "New settings have been saved.", "Nowe ustawienia zostały zapisane."),
+      detail: t(
+        "settings.toast.saved",
+        "New settings have been saved.",
+        "Nowe ustawienia zostały zapisane.",
+      ),
       life: 3000,
     });
   } catch (err) {
@@ -335,7 +416,11 @@ async function saveSettings() {
       detail:
         err instanceof Error
           ? err.message
-          : t("settings.toast.saveError", "Failed to save settings.", "Nie udało się zapisać ustawień."),
+          : t(
+              "settings.toast.saveError",
+              "Failed to save settings.",
+              "Nie udało się zapisać ustawień.",
+            ),
       life: 4000,
     });
   } finally {

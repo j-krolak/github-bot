@@ -9,7 +9,8 @@ public sealed class PrMonitorBackgroundService(
     IServiceScopeFactory scopeFactory,
     SyncCoordinator coordinator,
     IOptions<BotEnvOptions> envOptions,
-    ILogger<PrMonitorBackgroundService> logger) : BackgroundService
+    ILogger<PrMonitorBackgroundService> logger
+) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

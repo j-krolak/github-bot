@@ -8,27 +8,31 @@ public interface IGitHubPrClient
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task<GitHubPrSummary?> GetPullRequestDetailAsync(
         string owner,
         string repo,
         int prNumber,
         string? tokenOverride,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task<GitHubPrActivity> GetPullRequestActivityAsync(
         string owner,
         string repo,
         int prNumber,
         string? tokenOverride,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task<IReadOnlyList<string>> GetAssigneesAsync(
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task<(bool Success, string Message)> ValidateTokenAsync(string token, CancellationToken ct = default);
 
@@ -36,5 +40,6 @@ public interface IGitHubPrClient
         string owner,
         string repo,
         string? tokenOverride,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 }

@@ -6,9 +6,8 @@ using NetCord.Rest;
 
 namespace GitHubReviewBot.Services;
 
-public sealed class NetCordNotificationService(
-    BotTokens tokens,
-    ILogger<NetCordNotificationService> logger) : IDiscordNotificationService
+public sealed class NetCordNotificationService(BotTokens tokens, ILogger<NetCordNotificationService> logger)
+    : IDiscordNotificationService
 {
     private sealed record CachedClient(string Token, RestClient Client);
 
@@ -42,18 +41,18 @@ public sealed class NetCordNotificationService(
         ulong channelId,
         DiscordPrEmbedModel model,
         IReadOnlyCollection<ulong> mentionUserIds,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var client = RequireClient();
 
         var content = BuildInitialMessageContent(model, mentionUserIds);
         var embed = BuildPrEmbed(model);
 
-        var allowedMentions = mentionUserIds.Count > 0
-            ? new AllowedMentionsProperties()
-                .WithEveryone(false)
-                .WithAllowedUsers(mentionUserIds.Distinct())
-            : AllowedMentionsProperties.None;
+        var allowedMentions =
+            mentionUserIds.Count > 0
+                ? new AllowedMentionsProperties().WithEveryone(false).WithAllowedUsers(mentionUserIds.Distinct())
+                : AllowedMentionsProperties.None;
 
         var message = new MessageProperties()
             .WithContent(content)
@@ -68,7 +67,8 @@ public sealed class NetCordNotificationService(
         ulong channelId,
         ulong messageId,
         DiscordPrEmbedModel model,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var client = RequireClient();
         var embed = BuildPrEmbed(model);
@@ -83,7 +83,8 @@ public sealed class NetCordNotificationService(
                 options.Embeds = [embed];
                 options.AllowedMentions = AllowedMentionsProperties.None;
             },
-            cancellationToken: ct);
+            cancellationToken: ct
+        );
     }
 
     public async Task<ulong> EnsureThreadAsync(
@@ -91,7 +92,8 @@ public sealed class NetCordNotificationService(
         ulong messageId,
         ulong? existingThreadId,
         string threadName,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         if (existingThreadId.HasValue)
         {
@@ -105,8 +107,9 @@ public sealed class NetCordNotificationService(
             safeName = "PR Discussion";
         }
 
-        var properties = new GuildThreadFromMessageProperties(safeName)
-            .WithAutoArchiveDuration(ThreadArchiveDuration.ThreeDays);
+        var properties = new GuildThreadFromMessageProperties(safeName).WithAutoArchiveDuration(
+            ThreadArchiveDuration.ThreeDays
+        );
 
         var thread = await client.CreateGuildThreadAsync(channelId, messageId, properties, cancellationToken: ct);
         return thread.Id;
@@ -116,15 +119,15 @@ public sealed class NetCordNotificationService(
         ulong threadId,
         string content,
         IReadOnlyCollection<ulong> mentionUserIds,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         var client = RequireClient();
 
-        var allowedMentions = mentionUserIds.Count > 0
-            ? new AllowedMentionsProperties()
-                .WithEveryone(false)
-                .WithAllowedUsers(mentionUserIds.Distinct())
-            : AllowedMentionsProperties.None;
+        var allowedMentions =
+            mentionUserIds.Count > 0
+                ? new AllowedMentionsProperties().WithEveryone(false).WithAllowedUsers(mentionUserIds.Distinct())
+                : AllowedMentionsProperties.None;
 
         var message = new MessageProperties()
             .WithContent(PrStateEvaluator.Truncate(content, 1950))
@@ -139,11 +142,13 @@ public sealed class NetCordNotificationService(
         // An archived thread (reopened PR, inactivity) can only be edited if it's unarchived in the same request.
         try
         {
-            await RequireClient().ModifyGuildChannelAsync(
-                threadId,
-                o => o.WithName(PrStateEvaluator.Truncate(threadName, 95)).WithArchived(false),
-                new RestRequestProperties().WithRateLimitHandling(RestRateLimitHandling.NoRetry),
-                ct);
+            await RequireClient()
+                .ModifyGuildChannelAsync(
+                    threadId,
+                    o => o.WithName(PrStateEvaluator.Truncate(threadName, 95)).WithArchived(false),
+                    new RestRequestProperties().WithRateLimitHandling(RestRateLimitHandling.NoRetry),
+                    ct
+                );
             return true;
         }
         catch (RestRateLimitedException)
@@ -184,12 +189,15 @@ public sealed class NetCordNotificationService(
                 if (!user.IsBot)
                 {
                     var avatar = user.GetGuildAvatarUrl() ?? user.GetAvatarUrl() ?? user.DefaultAvatarUrl;
-                    members.Add(new DiscordMember(
-                        user.Id.ToString(),
-                        user.Username,
-                        user.Nickname ?? user.GlobalName ?? user.Username,
-                        guild.Name,
-                        avatar.ToString(64)));
+                    members.Add(
+                        new DiscordMember(
+                            user.Id.ToString(),
+                            user.Username,
+                            user.Nickname ?? user.GlobalName ?? user.Username,
+                            guild.Name,
+                            avatar.ToString(64)
+                        )
+                    );
                 }
             }
         }
@@ -214,7 +222,8 @@ public sealed class NetCordNotificationService(
     public async Task<(bool Success, string Message)> TestChannelAsync(
         ulong channelId,
         bool sendTestMessage,
-        CancellationToken ct = default)
+        CancellationToken ct = default
+    )
     {
         if (!IsConfigured)
         {
@@ -236,10 +245,9 @@ public sealed class NetCordNotificationService(
 
                 await client.SendMessageAsync(
                     channelId,
-                    new MessageProperties()
-                        .WithEmbeds([embed])
-                        .WithAllowedMentions(AllowedMentionsProperties.None),
-                    cancellationToken: ct);
+                    new MessageProperties().WithEmbeds([embed]).WithAllowedMentions(AllowedMentionsProperties.None),
+                    cancellationToken: ct
+                );
             }
 
             var channelName = channel is IGuildChannel guildChannel ? $"#{guildChannel.Name}" : channel.Id.ToString();
@@ -257,7 +265,8 @@ public sealed class NetCordNotificationService(
 
     private static string BuildInitialMessageContent(
         DiscordPrEmbedModel model,
-        IReadOnlyCollection<ulong> mentionUserIds)
+        IReadOnlyCollection<ulong> mentionUserIds
+    )
     {
         if (mentionUserIds.Count == 0)
         {
@@ -274,7 +283,8 @@ public sealed class NetCordNotificationService(
             model.State,
             model.IsDraft,
             model.RequestedReviewers,
-            model.ReviewerStates);
+            model.ReviewerStates
+        );
 
         var icon = PrStateEvaluator.GetStatusEmoji(badge);
         if (model.State is PullRequestStatus.Merged or PullRequestStatus.Closed)
@@ -282,8 +292,10 @@ public sealed class NetCordNotificationService(
             return $"{icon} **{badge}** — `{model.RepositoryFullName}` #{model.PrNumber}";
         }
 
-        var reviewers = model.RequestedReviewers
-            .Select(login => model.UserMap.TryGetValue(login, out var id) ? $"<@{id}>" : $"`{login}`")
+        var reviewers = model
+            .RequestedReviewers.Select(login =>
+                model.UserMap.TryGetValue(login, out var id) ? $"<@{id}>" : $"`{login}`"
+            )
             .ToList();
 
         return reviewers.Count > 0
@@ -297,7 +309,8 @@ public sealed class NetCordNotificationService(
             model.State,
             model.IsDraft,
             model.RequestedReviewers,
-            model.ReviewerStates);
+            model.ReviewerStates
+        );
 
         var color = GetStatusColor(badge);
         var emoji = PrStateEvaluator.GetStatusEmoji(badge);
@@ -306,22 +319,13 @@ public sealed class NetCordNotificationService(
 
         var fields = new List<EmbedFieldProperties>
         {
-            new EmbedFieldProperties()
-                .WithName("Status")
-                .WithValue($"{emoji} {badge}")
-                .WithInline(true),
-            new EmbedFieldProperties()
-                .WithName("Autor")
-                .WithValue(model.AuthorDisplay)
-                .WithInline(true),
+            new EmbedFieldProperties().WithName("Status").WithValue($"{emoji} {badge}").WithInline(true),
+            new EmbedFieldProperties().WithName("Autor").WithValue(model.AuthorDisplay).WithInline(true),
             new EmbedFieldProperties()
                 .WithName("Branch")
                 .WithValue($"`{model.HeadBranch}` → `{model.BaseBranch}`")
                 .WithInline(true),
-            new EmbedFieldProperties()
-                .WithName("Reviewerzy")
-                .WithValue(reviewersText)
-                .WithInline(false)
+            new EmbedFieldProperties().WithName("Reviewerzy").WithValue(reviewersText).WithInline(false),
         };
 
         return new EmbedProperties()
@@ -336,7 +340,8 @@ public sealed class NetCordNotificationService(
     private static string FormatReviewersField(
         IReadOnlyList<string> requestedReviewers,
         IReadOnlyDictionary<string, string> reviewerStates,
-        IReadOnlyDictionary<string, ulong> userMap)
+        IReadOnlyDictionary<string, ulong> userMap
+    )
     {
         var allLogins = requestedReviewers
             .Concat(reviewerStates.Keys)
@@ -363,12 +368,10 @@ public sealed class NetCordNotificationService(
                     "CHANGES_REQUESTED" => "🔴 Wymaga zmian",
                     "COMMENTED" => "💬 Skomentowane",
                     "DISMISSED" => "⚪ Odrzucone",
-                    _ => "⏳ Oczekuje"
+                    _ => "⏳ Oczekuje",
                 };
 
-            var display = userMap.TryGetValue(login, out var id)
-                ? $"<@{id}> (`{login}`)"
-                : $"`{login}`";
+            var display = userMap.TryGetValue(login, out var id) ? $"<@{id}> (`{login}`)" : $"`{login}`";
 
             sb.AppendLine($"• {display} — {statusLabel}");
         }
@@ -376,14 +379,15 @@ public sealed class NetCordNotificationService(
         return PrStateEvaluator.Truncate(sb.ToString(), 1000);
     }
 
-    private static Color GetStatusColor(string badge) => badge switch
-    {
-        "Merged" => new Color(0xA855F7),
-        "Closed" => new Color(0x64748B),
-        "Approved" => new Color(0x22C55E),
-        "Changes Requested" => new Color(0xEF4444),
-        "Draft" => new Color(0x94A3B8),
-        "Awaiting Review" => new Color(0xF59E0B),
-        _ => new Color(0x3B82F6)
-    };
+    private static Color GetStatusColor(string badge) =>
+        badge switch
+        {
+            "Merged" => new Color(0xA855F7),
+            "Closed" => new Color(0x64748B),
+            "Approved" => new Color(0x22C55E),
+            "Changes Requested" => new Color(0xEF4444),
+            "Draft" => new Color(0x94A3B8),
+            "Awaiting Review" => new Color(0xF59E0B),
+            _ => new Color(0x3B82F6),
+        };
 }

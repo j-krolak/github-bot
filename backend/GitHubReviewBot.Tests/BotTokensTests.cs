@@ -10,8 +10,11 @@ public sealed class BotTokensTests
     [Fact]
     public void PanelTokenWinsOverEnv_AndBlankFallsBackToEnv()
     {
-        var tokens = new BotTokens(Microsoft.Extensions.Options.Options.Create(
-            new BotEnvOptions { GitHubToken = "env-gh", DiscordBotToken = "" }));
+        var tokens = new BotTokens(
+            Microsoft.Extensions.Options.Options.Create(
+                new BotEnvOptions { GitHubToken = "env-gh", DiscordBotToken = "" }
+            )
+        );
 
         Assert.Equal("env-gh", tokens.GitHub);
         Assert.Equal("env", tokens.GitHubSource);

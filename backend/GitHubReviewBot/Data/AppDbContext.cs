@@ -21,7 +21,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(e => e.Owner).HasMaxLength(100).IsRequired();
             entity.Property(e => e.Name).HasMaxLength(150).IsRequired();
             entity.HasIndex(e => new { e.Owner, e.Name }).IsUnique();
-            entity.HasMany(e => e.PullRequests)
+            entity
+                .HasMany(e => e.PullRequests)
                 .WithOne(p => p.Repository)
                 .HasForeignKey(p => p.RepositoryId)
                 .OnDelete(DeleteBehavior.Cascade);

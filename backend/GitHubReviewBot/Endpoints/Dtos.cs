@@ -6,13 +6,7 @@ public sealed record LoginRequest(string Username, string Password);
 
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
-public sealed record UserProfileDto(
-    string Id,
-    string Username,
-    string Name,
-    string Email,
-    string[] Permissions
-);
+public sealed record UserProfileDto(string Id, string Username, string Name, string Email, string[] Permissions);
 
 public sealed record RepositoryDto(
     int Id,
@@ -47,11 +41,7 @@ public sealed record UserMappingDto(
     DateTimeOffset CreatedAt
 );
 
-public sealed record UpsertUserMappingRequest(
-    string GitHubUsername,
-    string DiscordUserId,
-    string? DisplayName
-);
+public sealed record UpsertUserMappingRequest(string GitHubUsername, string DiscordUserId, string? DisplayName);
 
 public sealed record TrackedPullRequestDto(
     int Id,
@@ -96,10 +86,7 @@ public sealed record UpdateBotSettingsRequest(
     bool NotifyNewReviewersInThread
 );
 
-public sealed record TestDiscordChannelRequest(
-    string ChannelId,
-    bool SendTestMessage = true
-);
+public sealed record TestDiscordChannelRequest(string ChannelId, bool SendTestMessage = true);
 
 public sealed record SyncLogDto(
     int Id,

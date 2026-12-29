@@ -23,122 +23,141 @@ public static class AuthEndpoints
         "Repositories",
         "Users",
         "PullRequests",
-        "Settings"
+        "Settings",
     ];
 
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auth");
 
-        group.MapPost("/login", async (
-            LoginRequest request,
-            HttpContext httpContext,
-            IOptions<BotEnvOptions> options,
-            AppDbContext db,
-            CancellationToken ct) =>
-        {
-            var expectedUser = options.Value.AdminUsername;
-            var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
-
-            var userOk = ConstantTimeEquals(request.Username.Trim(), expectedUser);
-            var passOk = VerifyPassword(settings, request.Password, options.Value);
-
-            if (!userOk || !passOk)
-            {
-                return Results.Unauthorized();
-            }
-
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, "admin"),
-                new(ClaimTypes.Name, expectedUser),
-                new(ClaimTypes.Role, "Admin")
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-
-            await httpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                principal,
-                new AuthenticationProperties
+        group
+            .MapPost(
+                "/login",
+                async (
+                    LoginRequest request,
+                    HttpContext httpContext,
+                    IOptions<BotEnvOptions> options,
+                    AppDbContext db,
+                    CancellationToken ct
+                ) =>
                 {
-                    IsPersistent = true,
-                    ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
-                });
+                    var expectedUser = options.Value.AdminUsername;
+                    var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
 
-            return Results.Ok(BuildProfile(expectedUser));
-        }).AllowAnonymous();
+                    var userOk = ConstantTimeEquals(request.Username.Trim(), expectedUser);
+                    var passOk = VerifyPassword(settings, request.Password, options.Value);
 
-        group.MapPost("/change-password", async (
-            ChangePasswordRequest request,
-            IOptions<BotEnvOptions> options,
-            AppDbContext db,
-            CancellationToken ct) =>
-        {
-            var settings = await db.Settings.FirstAsync(s => s.Id == 1, ct);
+                    if (!userOk || !passOk)
+                    {
+                        return Results.Unauthorized();
+                    }
 
-            if (!VerifyPassword(settings, request.CurrentPassword ?? "", options.Value))
+                    var claims = new List<Claim>
+                    {
+                        new(ClaimTypes.NameIdentifier, "admin"),
+                        new(ClaimTypes.Name, expectedUser),
+                        new(ClaimTypes.Role, "Admin"),
+                    };
+
+                    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                    var principal = new ClaimsPrincipal(identity);
+
+                    await httpContext.SignInAsync(
+                        CookieAuthenticationDefaults.AuthenticationScheme,
+                        principal,
+                        new AuthenticationProperties
+                        {
+                            IsPersistent = true,
+                            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14),
+                        }
+                    );
+
+                    return Results.Ok(BuildProfile(expectedUser));
+                }
+            )
+            .AllowAnonymous();
+
+        group
+            .MapPost(
+                "/change-password",
+                async (
+                    ChangePasswordRequest request,
+                    IOptions<BotEnvOptions> options,
+                    AppDbContext db,
+                    CancellationToken ct
+                ) =>
+                {
+                    var settings = await db.Settings.FirstAsync(s => s.Id == 1, ct);
+
+                    if (!VerifyPassword(settings, request.CurrentPassword ?? "", options.Value))
+                    {
+                        return Results.BadRequest(new { message = "Aktualne hasło jest nieprawidłowe." });
+                    }
+
+                    if (request.NewPassword is not { Length: >= 6 })
+                    {
+                        return Results.BadRequest(new { message = "Nowe hasło musi mieć co najmniej 6 znaków." });
+                    }
+
+                    settings.AdminPasswordHash = Hasher.HashPassword(settings, request.NewPassword);
+                    settings.UpdatedAt = DateTimeOffset.UtcNow;
+                    await db.SaveChangesAsync(ct);
+
+                    return Results.NoContent();
+                }
+            )
+            .RequireAuthorization();
+
+        group
+            .MapPost("/logout", async (HttpContext httpContext) =>
             {
-                return Results.BadRequest(new { message = "Aktualne hasło jest nieprawidłowe." });
-            }
+                await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Results.NoContent();
+            })
+            .AllowAnonymous();
 
-            if (request.NewPassword is not { Length: >= 6 })
+        group
+            .MapGet("/me", (ClaimsPrincipal user) =>
             {
-                return Results.BadRequest(new { message = "Nowe hasło musi mieć co najmniej 6 znaków." });
-            }
+                if (user.Identity?.IsAuthenticated != true)
+                {
+                    return Results.Unauthorized();
+                }
 
-            settings.AdminPasswordHash = Hasher.HashPassword(settings, request.NewPassword);
-            settings.UpdatedAt = DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(ct);
-
-            return Results.NoContent();
-        }).RequireAuthorization();
-
-        group.MapPost("/logout", async (HttpContext httpContext) =>
-        {
-            await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return Results.NoContent();
-        }).AllowAnonymous();
-
-        group.MapGet("/me", (ClaimsPrincipal user) =>
-        {
-            if (user.Identity?.IsAuthenticated != true)
-            {
-                return Results.Unauthorized();
-            }
-
-            var username = user.Identity.Name ?? "admin";
-            return Results.Ok(BuildProfile(username));
-        }).AllowAnonymous();
+                var username = user.Identity.Name ?? "admin";
+                return Results.Ok(BuildProfile(username));
+            })
+            .AllowAnonymous();
 
         app.MapGet("/api/me/preferences", async (AppDbContext db, CancellationToken ct) =>
-        {
-            var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
-            if (string.IsNullOrWhiteSpace(settings?.UserPreferencesJson))
             {
-                return Results.Ok(new Dictionary<string, object>());
-            }
+                var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
+                if (string.IsNullOrWhiteSpace(settings?.UserPreferencesJson))
+                {
+                    return Results.Ok(new Dictionary<string, object>());
+                }
 
-            var doc = JsonDocument.Parse(settings.UserPreferencesJson);
-            return Results.Ok(doc.RootElement.Clone());
-        }).RequireAuthorization();
+                var doc = JsonDocument.Parse(settings.UserPreferencesJson);
+                return Results.Ok(doc.RootElement.Clone());
+            })
+            .RequireAuthorization();
 
         app.MapPut("/api/me/preferences", async (JsonElement body, AppDbContext db, CancellationToken ct) =>
-        {
-            var settings = await db.Settings.FirstOrDefaultAsync(s => s.Id == 1, ct);
-            if (settings is null)
             {
-                settings = new BotSettings { Id = 1 };
-                db.Settings.Add(settings);
-            }
+                var settings = await db.Settings.FirstOrDefaultAsync(s => s.Id == 1, ct);
+                if (settings is null)
+                {
+                    settings = new BotSettings { Id = 1 };
+                    db.Settings.Add(settings);
+                }
 
-            settings.UserPreferencesJson = body.GetRawText();
-            settings.UpdatedAt = DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(ct);
+                settings.UserPreferencesJson = body.GetRawText();
+                settings.UpdatedAt = DateTimeOffset.UtcNow;
+                await db.SaveChangesAsync(ct);
 
-            return Results.NoContent();
-        }).RequireAuthorization();
+                return Results.NoContent();
+            })
+            .RequireAuthorization();
     }
 
     private static UserProfileDto BuildProfile(string username) =>

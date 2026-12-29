@@ -6,7 +6,8 @@ namespace GitHubReviewBot.Services;
 public sealed class SyncCoordinator
 {
     private readonly Channel<bool> _triggerChannel = Channel.CreateBounded<bool>(
-        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest });
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropOldest }
+    );
 
     private readonly Lock _statusLock = new();
 
@@ -18,8 +19,7 @@ public sealed class SyncCoordinator
 
     public void RequestImmediateSync() => _triggerChannel.Writer.TryWrite(true);
 
-    public ValueTask WaitForTriggerAsync(CancellationToken ct) =>
-        new(_triggerChannel.Reader.ReadAsync(ct).AsTask());
+    public ValueTask WaitForTriggerAsync(CancellationToken ct) => new(_triggerChannel.Reader.ReadAsync(ct).AsTask());
 
     public void MarkStarted()
     {

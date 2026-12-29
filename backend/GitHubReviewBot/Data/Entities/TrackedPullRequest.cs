@@ -4,7 +4,7 @@ public enum PullRequestStatus
 {
     Open = 0,
     Merged = 1,
-    Closed = 2
+    Closed = 2,
 }
 
 public sealed class TrackedPullRequest

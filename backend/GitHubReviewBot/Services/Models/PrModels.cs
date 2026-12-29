@@ -34,10 +34,7 @@ public sealed record GitHubPrComment(
     bool IsCodeReviewComment
 );
 
-public sealed record GitHubPrActivity(
-    IReadOnlyList<GitHubPrReview> Reviews,
-    IReadOnlyList<GitHubPrComment> Comments
-);
+public sealed record GitHubPrActivity(IReadOnlyList<GitHubPrReview> Reviews, IReadOnlyList<GitHubPrComment> Comments);
 
 public sealed record DiscordPrEmbedModel(
     string RepositoryFullName,
@@ -56,13 +53,7 @@ public sealed record DiscordPrEmbedModel(
 );
 
 // Id as string: Discord snowflakes don't fit in a JS number
-public sealed record DiscordMember(
-    string Id,
-    string Username,
-    string DisplayName,
-    string GuildName,
-    string AvatarUrl
-);
+public sealed record DiscordMember(string Id, string Username, string DisplayName, string GuildName, string AvatarUrl);
 
 public sealed record RepoTestResult(
     bool Success,

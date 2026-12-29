@@ -43,9 +43,10 @@ public static class DotEnvLoader
             var key = line[..separatorIdx].Trim();
             var value = line[(separatorIdx + 1)..].Trim();
 
-            if (value.Length >= 2 &&
-                ((value.StartsWith('"') && value.EndsWith('"')) ||
-                 (value.StartsWith('\'') && value.EndsWith('\''))))
+            if (
+                value.Length >= 2
+                && ((value.StartsWith('"') && value.EndsWith('"')) || (value.StartsWith('\'') && value.EndsWith('\'')))
+            )
             {
                 value = value[1..^1];
             }

@@ -10,26 +10,30 @@ public interface IDiscordNotificationService
         ulong channelId,
         DiscordPrEmbedModel model,
         IReadOnlyCollection<ulong> mentionUserIds,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task UpdatePullRequestMessageAsync(
         ulong channelId,
         ulong messageId,
         DiscordPrEmbedModel model,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task<ulong> EnsureThreadAsync(
         ulong channelId,
         ulong messageId,
         ulong? existingThreadId,
         string threadName,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     Task SendThreadMessageAsync(
         ulong threadId,
         string content,
         IReadOnlyCollection<ulong> mentionUserIds,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 
     /// <summary>Best-effort rename. Returns false only when rate limited, i.e. worth retrying on a later sync.</summary>
     Task<bool> RenameThreadAsync(ulong threadId, string threadName, CancellationToken ct = default);
@@ -43,5 +47,6 @@ public interface IDiscordNotificationService
     Task<(bool Success, string Message)> TestChannelAsync(
         ulong channelId,
         bool sendTestMessage,
-        CancellationToken ct = default);
+        CancellationToken ct = default
+    );
 }

@@ -27,8 +27,9 @@ public sealed class BotTokens(IOptions<BotEnvOptions> env)
     }
 
     private static string? Source(string? fromDb, string? fromEnv) =>
-        NullIfBlank(fromDb) is not null ? "db" : NullIfBlank(fromEnv) is not null ? "env" : null;
+        NullIfBlank(fromDb) is not null ? "db"
+        : NullIfBlank(fromEnv) is not null ? "env"
+        : null;
 
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

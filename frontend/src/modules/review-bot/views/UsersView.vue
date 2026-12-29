@@ -50,7 +50,10 @@
             <div class="flex justify-end">
               <IconField>
                 <InputIcon class="pi pi-search" />
-                <InputText v-model="search" :placeholder="t('common.search', 'Search...', 'Szukaj...')" />
+                <InputText
+                  v-model="search"
+                  :placeholder="t('common.search', 'Search...', 'Szukaj...')"
+                />
               </IconField>
             </div>
           </template>
@@ -65,7 +68,11 @@
               }}
             </Message>
           </template>
-          <Column field="gitHubUsername" :header="t('users.col.github', 'GitHub Login', 'GitHub Login')" sortable>
+          <Column
+            field="gitHubUsername"
+            :header="t('users.col.github', 'GitHub Login', 'GitHub Login')"
+            sortable
+          >
             <template #body="{ data }">
               <Button
                 as="a"
@@ -80,12 +87,19 @@
               />
             </template>
           </Column>
-          <Column field="discordUserId" :header="t('users.col.discordId', 'Discord User ID', 'Discord User ID')">
+          <Column
+            field="discordUserId"
+            :header="t('users.col.discordId', 'Discord User ID', 'Discord User ID')"
+          >
             <template #body="{ data }">
               <Chip :label="data.discordUserId" icon="pi pi-discord" class="font-mono text-xs" />
             </template>
           </Column>
-          <Column field="displayName" :header="t('users.col.displayName', 'Name / Note', 'Opis / Imię')" sortable>
+          <Column
+            field="displayName"
+            :header="t('users.col.displayName', 'Name / Note', 'Opis / Imię')"
+            sortable
+          >
             <template #body="{ data }">{{ data.displayName || "—" }}</template>
           </Column>
           <Column :header="t('common.actions', 'Actions', 'Akcje')" style="width: 130px">
@@ -134,8 +148,12 @@
             option-value="login"
             filter
             reset-filter-on-hide
-            :filter-placeholder="t('users.form.githubFilter', 'Search or type a login', 'Szukaj lub wpisz login')"
-            :placeholder="t('users.form.githubPlaceholder', 'Pick a GitHub user', 'Wybierz użytkownika GitHub')"
+            :filter-placeholder="
+              t('users.form.githubFilter', 'Search or type a login', 'Szukaj lub wpisz login')
+            "
+            :placeholder="
+              t('users.form.githubPlaceholder', 'Pick a GitHub user', 'Wybierz użytkownika GitHub')
+            "
             :pt="noAutofillPt"
             @filter="githubFilter = $event.value"
             @hide="githubFilter = ''"
@@ -155,7 +173,12 @@
             </template>
             <template #option="{ option }">
               <div class="flex items-center gap-2">
-                <Avatar v-if="option.known" :image="githubAvatarUrl(option.login)" shape="circle" size="small" />
+                <Avatar
+                  v-if="option.known"
+                  :image="githubAvatarUrl(option.login)"
+                  shape="circle"
+                  size="small"
+                />
                 <Avatar v-else icon="pi pi-github" shape="circle" size="small" />
                 <span>{{ option.login }}</span>
               </div>
@@ -177,8 +200,20 @@
               :filter-fields="['displayName', 'username', 'id']"
               filter
               reset-filter-on-hide
-              :filter-placeholder="t('users.form.discordFilter', 'Search or paste a user ID', 'Szukaj lub wklej ID użytkownika')"
-              :placeholder="t('users.form.discordPlaceholder', 'Pick a Discord user', 'Wybierz użytkownika Discord')"
+              :filter-placeholder="
+                t(
+                  'users.form.discordFilter',
+                  'Search or paste a user ID',
+                  'Szukaj lub wklej ID użytkownika',
+                )
+              "
+              :placeholder="
+                t(
+                  'users.form.discordPlaceholder',
+                  'Pick a Discord user',
+                  'Wybierz użytkownika Discord',
+                )
+              "
               :pt="noAutofillPt"
               @filter="discordFilter = $event.value"
               @hide="discordFilter = ''"
@@ -198,7 +233,12 @@
               </template>
               <template #option="{ option }">
                 <div class="flex items-center gap-2">
-                  <Avatar v-if="option.avatarUrl" :image="option.avatarUrl" shape="circle" size="small" />
+                  <Avatar
+                    v-if="option.avatarUrl"
+                    :image="option.avatarUrl"
+                    shape="circle"
+                    size="small"
+                  />
                   <Avatar v-else icon="pi pi-discord" shape="circle" size="small" />
                   <div class="flex flex-col">
                     <span>{{ option.displayName }}</span>
@@ -238,7 +278,9 @@
             id="displayName"
             v-model="form.displayName"
             v-bind="noAutofill"
-            :placeholder="t('users.form.displayNamePlaceholder', 'e.g. Jane Doe', 'np. Jan Kowalski')"
+            :placeholder="
+              t('users.form.displayNamePlaceholder', 'e.g. Jane Doe', 'np. Jan Kowalski')
+            "
           />
           <label for="displayName">
             {{ t("users.form.displayName", "Name / Note (optional)", "Opis / Imię (opcjonalnie)") }}
@@ -247,8 +289,18 @@
       </Fluid>
 
       <template #footer>
-        <Button :label="t('common.cancel', 'Cancel', 'Anuluj')" severity="secondary" text @click="dialogVisible = false" />
-        <Button :label="t('common.save', 'Save', 'Zapisz')" icon="pi pi-check" :loading="saving" @click="saveUser" />
+        <Button
+          :label="t('common.cancel', 'Cancel', 'Anuluj')"
+          severity="secondary"
+          text
+          @click="dialogVisible = false"
+        />
+        <Button
+          :label="t('common.save', 'Save', 'Zapisz')"
+          icon="pi pi-check"
+          :loading="saving"
+          @click="saveUser"
+        />
       </template>
     </Dialog>
   </div>
@@ -367,7 +419,8 @@ const discordOptions = computed(() => {
 });
 
 function onMemberChange() {
-  if (selectedMember.value && !form.displayName) form.displayName = selectedMember.value.displayName;
+  if (selectedMember.value && !form.displayName)
+    form.displayName = selectedMember.value.displayName;
 }
 
 // Served by github.com without an API call, so it works for typed logins too
@@ -379,7 +432,12 @@ const githubAvatarFailed = ref(false);
 watch(githubLogin, () => (githubAvatarFailed.value = false));
 
 // Keep password managers (Bitwarden, 1Password, LastPass) away from the text inputs
-const noAutofill = { autocomplete: "off", "data-bwignore": "true", "data-1p-ignore": "true", "data-lpignore": "true" };
+const noAutofill = {
+  autocomplete: "off",
+  "data-bwignore": "true",
+  "data-1p-ignore": "true",
+  "data-lpignore": "true",
+};
 const noAutofillPt = { pcFilter: { root: noAutofill } };
 
 async function loadUsers() {
@@ -393,7 +451,11 @@ async function loadUsers() {
       detail:
         err instanceof Error
           ? err.message
-          : t("users.toast.loadError", "Failed to load user mappings.", "Nie udało się pobrać użytkowników."),
+          : t(
+              "users.toast.loadError",
+              "Failed to load user mappings.",
+              "Nie udało się pobrać użytkowników.",
+            ),
       life: 4000,
     });
   } finally {
@@ -457,7 +519,11 @@ async function saveUser() {
       detail:
         err instanceof Error
           ? err.message
-          : t("users.toast.saveError", "Failed to save mapping.", "Nie udało się zapisać mapowania."),
+          : t(
+              "users.toast.saveError",
+              "Failed to save mapping.",
+              "Nie udało się zapisać mapowania.",
+            ),
       life: 4000,
     });
   } finally {
@@ -467,9 +533,14 @@ async function saveUser() {
 
 function confirmDelete(user: UserMappingDto) {
   confirm.require({
-    message: t("users.confirmDelete.message", "Delete mapping for {user}?", "Usunąć mapowanie dla {user}?", {
-      user: `@${user.gitHubUsername}`,
-    }),
+    message: t(
+      "users.confirmDelete.message",
+      "Delete mapping for {user}?",
+      "Usunąć mapowanie dla {user}?",
+      {
+        user: `@${user.gitHubUsername}`,
+      },
+    ),
     header: t("common.confirmDelete", "Confirm deletion", "Potwierdź usunięcie"),
     icon: "pi pi-exclamation-triangle",
     acceptClass: "p-button-danger",
@@ -494,7 +565,11 @@ function confirmDelete(user: UserMappingDto) {
           detail:
             err instanceof Error
               ? err.message
-              : t("users.toast.deleteError", "Failed to delete mapping.", "Nie udało się usunąć mapowania."),
+              : t(
+                  "users.toast.deleteError",
+                  "Failed to delete mapping.",
+                  "Nie udało się usunąć mapowania.",
+                ),
           life: 4000,
         });
       }
